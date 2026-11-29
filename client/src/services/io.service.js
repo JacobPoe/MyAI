@@ -2,7 +2,8 @@ import { HTTPService } from "./http.service";
 
 const handleAudioPlayback = async (data) => {
     const df = document.createDocumentFragment();
-    const blob = data.blob ? data.blob : new Blob([Uint8Array.from(atob(data.audio), c => c.charCodeAt(0))]);
+    const blob = new Blob([Uint8Array.from(atob(data.audio), c => c.charCodeAt(0))]);
+
     const url = URL.createObjectURL(blob);
     const audio = new Audio(url);
 
