@@ -1,5 +1,3 @@
-import os
-
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
@@ -22,7 +20,7 @@ SERVER_PORT = EnvService.get_int(EnvVars.SERVER_PORT.value, 1587)
 agent = Agent(DEBUG)
 
 # Initialize the dataset training module
-trainer = Trainer(model=agent.model, tokenizer=agent.tokenizer)
+trainer = Trainer(model=agent.model, model_id="google/gemma-4-E2B-it")
 
 app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": "*"}})

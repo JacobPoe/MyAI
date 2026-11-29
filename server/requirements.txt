@@ -7,6 +7,7 @@ datasets
 Flask
 Flask-Cors
 numpy
+omnivoice
 pillow
 pydub
 python-dotenv
@@ -23,10 +24,10 @@ pylint
 -e ./services
 
 ########################################################################################################################
-torch
-torchaudio
-torchvision
 # Importing torch, torchaudio, and torchvision causes compatibility issues when using CUDA on some systems.
 # If you wish to use CUDA over your CPU, please install these packages manually according to your system specifications.
-# e.g., pip3 install torch torchaudio torchvision --index-url https://download.pytorch.org/whl/cu128
+# e.g., python -m pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu134
 # See https://pytorch.org/
+#torch
+#torchaudio
+#torchvision

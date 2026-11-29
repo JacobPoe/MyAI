@@ -6,16 +6,18 @@ labs were performed inside in-browser virtual IDEs with no way to reference your
 the labs could all be leveraged as opportunities to build out an entire AI application with multiple features, not just
 a simple one-dimensional chatbot application.
 
-With this in mind I built on my original app.py and implemented the following:
+MyAI has evolved to serve as a locally-hosted AI harness. Its's long-term goal is to serve as a replacement for consumer tools
+in cases where a locally-hosted LLM is sufficient for the user's wants and needs, particularly on-prem data processing. Currently,
+it serves as a chatbot with a React web client serving HTTP requests to a Python Flask server which instantiates an local copy of 
+model [google/gemma-4-E2B-it](https://huggingface.co/google/gemma-4-E2B-it). The web client integrates my own npm project, [jake-compoenents](https://www.npmjs.com/package/jake-compoenents), which I created to reuse various web components across 
+my personal projects. MyAI also includes  a basic training loop as part of `utils.nlp` with the intent of refining local model
+behavior as-desired.
 
-- A custom logger that can:
-  - log informational messages to the console
-  - save an array of logs to a file.
-    - This is with the intention of maintaining a conversation history between the user and the chatbot.
-    - This directory is added to the .gitignore with the intention of keeping the user's conversation history private.
-- Implement a Flask server to handle all interactions with different AI models and APIs
-- Implement a React frontend
-  - This initiative began in response to a lab around building a speech-to-text/text-to-speech application. I took the starter code from the lab and refactored it from a pure Javascript/HTML application that was far more readable and maintainable.
+[google/gemma-4-E2B-it](https://huggingface.co/google/gemma-4-E2B-it) was chosen as the initial default model for two primary reasons:
+1) A more powerful, refined model called [google/gemma-4-E4B-it](https://huggingface.co/google/gemma-4-E4B-it) is the top ranking Any-to-Any model on HuggingFace at the time of E2B's implementation in this project
+2) Per Gemma 4's [documentation on inference memory requirements](https://gemma.ai/models/gemma-4/#gemma-4-inference-memory-requirements), it was determined that the most capable inference run on my development machine with E2B must use 8-bit quantization
+
+[k2-fsa/OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) was chosen as the TTS model due to its lightweight performance and collection of available features to refine voice performance.
 
 # How to start the project:
 
@@ -27,7 +29,7 @@ With this in mind I built on my original app.py and implemented the following:
   - install python
   - set up python venv
   - pip install -r requirements.txt
-- TODO: Section about Docker deployment
+  - python app.py
 
 # Environment Variables
 
@@ -35,7 +37,7 @@ With this in mind I built on my original app.py and implemented the following:
 | ------------------------- | ------------------------------- | --------------------------------------------------------------- |
 | DEBUG                     | True                            | Enable or disable debug mode.                                   |
 | DEFAULT_MODEL             | openai/whisper-large-v3-turbo   | Identifier of the default model to load for inference.          |
-| DEVICE_MAP                | cuda                            | Device mapping used for model loading (e.g., `cpu`, `cuda`).    |
+| DEVICE_MAP                | auto                            | Device mapping used for model loading (e.g., `cpu`, `cuda`).    |
 | SELECTED_PRETRAINED_MODEL | local                           | User-defined name of the model being trained.                   |
 | PRETRAINED_MODEL_DIR      | C:/models/pretrained            | Where on your local filesystem to save your trained models.     |
 | TRAINING_ARGS_NUM_EPOCHS  | 2                               | Number of training cycles to execute when training local model. |
@@ -76,6 +78,17 @@ This project uses the following datasets as its baseline training data. Its impo
 - [Cuda System Toolkit](https://developer.nvidia.com/cuda-downloads)
 - [CUDA-compatible PyTorch](https://pytorch.org/)
   - Including `pytorch` in `requirements.txt` by default installs the PyTorch build which is only compatible with the CPU.
+  
+# TODO
+- Create a logger for model CoT
+- Create a spinner on the client while waiting for responses
+- Add duration of thinking to client response body
+- Ability to swap models (requires rewriting of agent.py to be more generic and to call methods of model-specific files)
+- Configure Trainer to run on GPU
+- Fix light/dark mode toggle
+- UI sliders to control model parameters like max token counts and updating the API to support those params
+- When asking an audio question, use ASR to transcribe the voice prompt
+- Make the project edit itself
 
 # References
 

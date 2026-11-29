@@ -27,9 +27,12 @@ const AudioRecorder = (props) => {
                             prevMessages => [
                                 ...prevMessages,
                                 {
-                                    text: response.text,
-                                    transcription: response.transcription,
-                                    type: 'bot'
+                                    text: response.transcription,
+                                    type: 'user'
+                                },
+                                {
+                                    text: response.reply,
+                                    type: 'system'
                                 }]);
                     });
             } else {

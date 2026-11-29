@@ -54,7 +54,7 @@ const postAudioPrompt = async (blob, props) => {
     }
 
     return {
-        text: response.reply || "",
+        reply: response.reply || "",
         transcription: response.transcription || "",
     }
 };

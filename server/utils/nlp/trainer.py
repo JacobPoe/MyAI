@@ -4,14 +4,12 @@ import time
 
 from services.env import EnvService, EnvVars
 from utils.logger import Logger, LogLevel
-from utils.nlp.enums import Models
 
 from datasets import load_dataset, concatenate_datasets
 from enum import Enum
-from transformers import Trainer as T, TrainingArguments
+from transformers import Trainer as T, TrainingArguments, AutoTokenizer
 
 MAX_NEW_TOKENS = EnvService.get_int(EnvVars.MAX_NEW_TOKENS.value)
-MODEL = EnvService.get(EnvVars.DEFAULT_MODEL.value, Models.GPT2.value)
 NUM_TRAINING_EPOCHS = EnvService.get_int(EnvVars.TRAINING_ARGS_NUM_EPOCHS.value, 1)
 PRETRAINED_MODEL_DIR = EnvService.get(EnvVars.PRETRAINED_MODEL_DIR.value, "../.models/pretrained")
 
@@ -32,20 +30,22 @@ class TrainingRequestOpts(Enum):
 
 
 class Trainer:
-    def __init__(self, model, tokenizer):
+    def __init__(self, model, model_id):
         self.model = model
-        self.tokenizer = tokenizer
+        self.model_id = model_id
         self.trainer = None
 
     def init_trainer(self):
         training_args.output_dir = (
-            PRETRAINED_MODEL_DIR + "/results/" + MODEL + "/" + str(time.time())
+                PRETRAINED_MODEL_DIR + "/results/" + self.model_id + "/" + str(time.time())
         )
         training_args.logging_dir = "/logs"
 
         dataset_configs = Trainer.load_dataset_configs()
         dataset = Trainer.combine_datasets(dataset_configs)
-        tokenized_dataset = Trainer.tokenize_dataset(dataset, self.tokenizer)
+
+        tokenizer = AutoTokenizer.from_pretrained("gpt2")
+        tokenized_dataset = Trainer.tokenize_dataset(dataset, tokenizer)
 
         try:
             self.trainer = T(
@@ -103,9 +103,7 @@ class Trainer:
             # Tokenize the text, pad to max_length, and truncate if necessary
             tokenized = t(
                 examples["text"],
-                padding="max_length",
-                truncation=True,
-                max_length=MAX_NEW_TOKENS,
+                truncation=True
             )
             # For language modeling, the labels are the input_ids themselves
             tokenized["labels"] = tokenized["input_ids"].copy()

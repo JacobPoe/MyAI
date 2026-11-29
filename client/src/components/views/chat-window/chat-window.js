@@ -12,14 +12,7 @@ const ChatWindow = (props) => {
                             <span>
                                 {msg.text}
                             </span>
-                        )
-                        }
-                        {msg.transcription && (
-                            <span>
-                                <strong>Transcription:</strong> {msg.transcription}
-                            </span>
-                        )
-                        }
+                        )}
                     </div>
                 );
             })}
