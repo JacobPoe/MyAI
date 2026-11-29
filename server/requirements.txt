@@ -1,7 +1,7 @@
 # Python 3.14
 
 # Dependencies
-accelerate>=0.26.0 # Resolve error "ImportError: Using the `Trainer` with `PyTorch` requires `accelerate>=0.26.0`"
+accelerate
 audioop-lts # Resolve issue with deprecated pydub dependency
 datasets
 Flask
@@ -12,7 +12,7 @@ pydub
 python-dotenv
 scipy
 setuptools
-transformers
+transformers>=5.5.0
 
 # Linting tools
 black
@@ -24,6 +24,8 @@ pylint
 
 ########################################################################################################################
 torch
+torchaudio
+torchvision
 # Importing torch, torchaudio, and torchvision causes compatibility issues when using CUDA on some systems.
 # If you wish to use CUDA over your CPU, please install these packages manually according to your system specifications.
 # e.g., pip3 install torch torchaudio torchvision --index-url https://download.pytorch.org/whl/cu128
