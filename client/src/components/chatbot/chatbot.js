@@ -43,14 +43,6 @@ const Chatbot = (props) => {
                         text="TALK"
                         buttonLabel={recorderLabelTalk}
                     />
-                    <AudioRecorder
-                        id={"post-prompt__audio__transcribe"}
-                        requestNarratedResponses={requestNarratedResponses}
-                        setMessagesRef={setMessages}
-                        mode="transcribe"
-                        text="TRANSCRIBE"
-                        buttonLabel={recorderLabelTranscribe}
-                    />
                     <div className={"row-right post-prompt__tts"}>
                         <Checkbox
                             id={"request-narrated-responses"}
