@@ -11,7 +11,6 @@ import Button from "../controls/button/button";
 import "./chatbot.css";
 
 const ttsWarningMsg = "Request TTS replies (this will significantly increase response times and resource consumption).";
-const recorderLabelTranscribe = "Transcribe audio to text only (no chatbot response).";
 const recorderLabelTalk = "Record audio using your system microphone and get a chatbot response.";
 
 const Chatbot = (props) => {

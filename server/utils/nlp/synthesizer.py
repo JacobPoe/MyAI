@@ -35,7 +35,7 @@ class Synthesizer:
             # TODO: Load pretrained voice data like we do training data for Agent
             self.tts_model = OmniVoice.from_pretrained(
                 "k2-fsa/OmniVoice",
-                device_map="cuda:0",
+                device_map=EnvService.get(EnvVars.TTS_DEVICE_MAP.value),
                 dtype=torch.float16
             )
             Logger.log(

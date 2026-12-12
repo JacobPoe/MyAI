@@ -87,8 +87,10 @@ This project uses the following datasets as its baseline training data. Its impo
 - Configure Trainer to run on GPU
 - Fix light/dark mode toggle
 - UI sliders to control model parameters like max token counts and updating the API to support those params
-- When asking an audio question, use ASR to transcribe the voice prompt
 - Make the project edit itself
+- Decouple transcription and generated responses returned to web client
+- Periodically save the conversation rather than all at once at shutdown
+- Client requests conversation history on startup to populate UI
 
 # References
 

@@ -9,7 +9,7 @@ from utils.nlp.trainer import Trainer
 
 DEBUG = EnvService.is_debug()
 ROUTE_ASR = EnvService.get(EnvVars.ROUTE_ASR.value, "/api/v1/asr")
-ROUTE_IS_ALIVE = EnvService.get(EnvVars.ROUTE_IS_ALIVE.value, "/api/v1/is_alive")
+ROUTE_INIT_AGENT = EnvService.get(EnvVars.ROUTE_INIT_AGENT.value, "/api/v1/init-agent")
 ROUTE_TRAINING_INIT = EnvService.get(EnvVars.ROUTE_TRAINING_INIT.value, "/api/v1/training")
 ROUTE_TTS = EnvService.get(EnvVars.ROUTE_TTS.value, "/api/v1/tts")
 SERVER_HOST = EnvService.get(EnvVars.SERVER_HOST.value, "0.0.0.0")
@@ -23,21 +23,11 @@ agent = Agent(DEBUG)
 trainer = Trainer(model=agent.model, model_id="google/gemma-4-E2B-it")
 
 app = Flask(__name__)
-CORS(app, resources={r"/*": {"origins": "*"}})
 
+CORS(app, resources={r"/*": {"origins": "*"}})
 
 ### GETs
 ####################################################################################################
-@app.route(ROUTE_IS_ALIVE, methods=["GET"])
-def route_is_alive():
-    try:
-        response = agent.wake_agent()
-        return jsonify(response), 200
-    except Exception as e:
-        Logger.log(LogLevel.ERROR, f"Failed to wake agent, {e}")
-        return jsonify({"status": "Failed to wake agent."}), 500
-
-
 @app.route(ROUTE_TRAINING_INIT, methods=["GET"])
 def route_training_init():
     try:

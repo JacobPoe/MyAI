@@ -1,4 +1,3 @@
-import json
 import os
 import time
 
@@ -10,7 +9,6 @@ from services.sanitize import SanitizeService
 
 from utils.nlp.enums import (
     AudioRequestMode,
-    ConfigType,
     DeviceMap,
     Roles,
 )
@@ -20,10 +18,10 @@ from utils.nlp.synthesizer import Synthesizer
 
 AGENT_MODEL = "google/gemma-4-E2B-it"
 CURRENT_WORKING_DIRECTORY = os.getcwd()
-DEVICE_MAP = EnvService.get(EnvVars.DEVICE_MAP.value, DeviceMap.AUTO.value)
+DEVICE_MAP = EnvService.get(EnvVars.AGENT_DEVICE_MAP.value, DeviceMap.AUTO.value)
 MAX_NEW_TOKENS = EnvService.get_int(EnvVars.MAX_NEW_TOKENS.value, 32)
 PRETRAINED_MODEL_DIR = EnvService.get(EnvVars.PRETRAINED_MODEL_DIR.value, CURRENT_WORKING_DIRECTORY + "/.models/pretrained")
-
+PROMPT_STARTUP = EnvService.get(EnvVars.PROMPT_STARTUP.value, "Hello :)")
 
 class Agent:
     """
@@ -39,7 +37,6 @@ class Agent:
         self.conversation_history = []
         self.DEBUG = debug
         self.model = None
-        self.model_config = None
         self.processor = AutoProcessor.from_pretrained(AGENT_MODEL)
 
         Agent.check_and_build_model_dirs()
@@ -50,6 +47,7 @@ class Agent:
         )
 
         try:
+            self.record_interaction_to_history(Roles.USER, PROMPT_STARTUP)
             self.init_model(pretrained_model_dir)
             self.synthesizer = Synthesizer()
         except Exception as e:
@@ -84,13 +82,9 @@ class Agent:
             device_map=DEVICE_MAP,
         )
 
-        self.model_config = self.load_config(ConfigType.MODEL.value)
-
-    def generate_reply(self, role, user_input: str | list):
-        self.record_interaction_to_history(role, user_input)
-
+    def prompt_llm(self, prompt: str | list) -> str | None:
         inputs = self.processor.apply_chat_template(
-            self.conversation_history,
+            prompt,
             tokenize=True,
             return_dict=True,
             return_tensors="pt",
@@ -100,10 +94,18 @@ class Agent:
 
         outputs = self.model.generate(**inputs, max_new_tokens=EnvService.get_int(EnvVars.MAX_NEW_TOKENS.value))
         response = self.processor.decode(outputs[0][input_len:], skip_special_tokens=False).removesuffix("<turn|>")
-
-        self.record_interaction_to_history(Roles.AGENT, response)
         return response
 
+    def generate_reply(self, role, user_input: str | list, request_response: bool = True):
+        self.record_interaction_to_history(role, user_input)
+
+        response = self.prompt_llm(self.conversation_history)
+        self.record_interaction_to_history(Roles.AGENT, response or "FAILED TO GENERATE RESPONSE")
+
+        if request_response:
+            return response
+        else:
+            return None
 
     def handle_audio_prompt(self, request):
         headers = SanitizeService.decode_headers(request.query_string)
@@ -126,7 +128,7 @@ class Agent:
             [
                 {
                     "type": "text",
-                    "text": "Transcribe the contents of the associated audio file, `debug.wav`."
+                    "text": EnvService.get(EnvVars.PROMPT_TRANSCRIPTION.value)
                 },
                 {
                     "type": "audio",
@@ -181,29 +183,6 @@ class Agent:
 
         return {"reply": reply, "audio": audio_base64}
 
-    def load_config(self, config_type: str):
-        config_path = os.path.join(
-            os.path.abspath(os.path.join(__file__, "../../../config")),
-            f"{config_type}.json",
-        )
-        if self.DEBUG:
-            Logger.log(
-                LogLevel.DEBUG,
-                f"Loading {config_type} config from: {config_path}",
-            )
-        try:
-            with open(config_path, "r", encoding="utf-8") as f:
-                config = json.load(f)
-            if self.DEBUG:
-                Logger.log(LogLevel.DEBUG, f"{config_type} config loaded: {config}")
-            return config
-        except FileNotFoundError:
-            Logger.log(
-                LogLevel.ERROR,
-                f"Config file {config_path} not found.",
-            )
-            return None
-
     def record_interaction_to_history(self, role: Roles, content: str | list):
         self.conversation_history.append(
             {
@@ -216,24 +195,6 @@ class Agent:
             Logger.log(
                 LogLevel.AGENT,
                 f"Interaction saved: {self.conversation_history[-1]}",
-            )
-
-    def wake_agent(self):
-        """
-        A bootstrapping method to instantiate the agent with the default model and a user-defined config.
-        """
-        try:
-            self.agent_config = self.load_config(ConfigType.AGENT.value)
-            startup_prompt = self.agent_config.get("startup_prompt", "")
-            startup_msg = self.generate_reply(Roles.USER, startup_prompt)
-            self.record_interaction_to_history(Roles.AGENT, startup_msg)
-
-            return startup_msg
-
-        except Exception as e:
-            Logger.log(
-                LogLevel.ERROR,
-                f"Failed to initialize agent. Initial prompts may take longer than expected. Error: {e}",
             )
 
     @staticmethod
