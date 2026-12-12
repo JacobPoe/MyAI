@@ -93,7 +93,7 @@ class Agent:
         ).to(self.model.device)
         input_len = inputs["input_ids"].shape[-1]
 
-        outputs = self.model.generate(**inputs, max_new_tokens=EnvService.get_int(EnvVars.MAX_NEW_TOKENS.value))
+        outputs = self.model.generate(**inputs, max_new_tokens=MAX_NEW_TOKENS)
         response = self.processor.decode(outputs[0][input_len:], skip_special_tokens=False).removesuffix("<turn|>")
         return response
 
