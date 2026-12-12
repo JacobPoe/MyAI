@@ -22,6 +22,7 @@ DEVICE_MAP = EnvService.get(EnvVars.AGENT_DEVICE_MAP.value, DeviceMap.AUTO.value
 MAX_NEW_TOKENS = EnvService.get_int(EnvVars.MAX_NEW_TOKENS.value, 32)
 PRETRAINED_MODEL_DIR = EnvService.get(EnvVars.PRETRAINED_MODEL_DIR.value, CURRENT_WORKING_DIRECTORY + "/.models/pretrained")
 PROMPT_STARTUP = EnvService.get(EnvVars.PROMPT_STARTUP.value, "Hello :)")
+PROMPT_TRANSCRIPTION = EnvService.get(EnvVars.PROMPT_TRANSCRIPTION.value, "Transcribe this.")
 
 class Agent:
     """
@@ -128,7 +129,7 @@ class Agent:
             [
                 {
                     "type": "text",
-                    "text": EnvService.get(EnvVars.PROMPT_TRANSCRIPTION.value)
+                    "text": PROMPT_TRANSCRIPTION
                 },
                 {
                     "type": "audio",
