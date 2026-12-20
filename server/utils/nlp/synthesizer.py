@@ -1,12 +1,10 @@
-import base64
-import io
-import scipy
 import torch
 
 from omnivoice import OmniVoice
 
 from env import EnvService, EnvVars
 from utils.logger import Logger, LogLevel
+from services.audio import AudioService
 
 AUDIO_SAMPLE_RATE = EnvService.get_int(EnvVars.AUDIO_SAMPLE_RATE.value)
 TTS_DEVICE_MAP = EnvService.get(EnvVars.TTS_DEVICE_MAP.value)
@@ -16,20 +14,9 @@ class Synthesizer:
         self.tts_model = None
         self.init_tts_model()
 
-    def generate_audio(self, transcript):
-        Logger.log(LogLevel.SYNTHESIZER, f"Generating audio response...")
+    def text_to_speech(self, transcript):
         audio_raw = self.tts_model.generate(transcript)
-
-        # Store audio data to a buffer
-        audio_buffer = io.BytesIO()
-        scipy.io.wavfile.write(
-            audio_buffer, rate=AUDIO_SAMPLE_RATE, data=audio_raw[0]
-        )
-        audio_buffer.seek(0)
-        Logger.log(LogLevel.SYNTHESIZER, f"Audio response generated.")
-
-        # Encode the audio buffer to base64
-        return base64.b64encode(audio_buffer.read()).decode("utf-8")
+        return AudioService.generate_audio(audio_raw)
 
     def init_tts_model(self):
         try:

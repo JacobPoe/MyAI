@@ -2,6 +2,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 from services.env import EnvService, EnvVars
+from services.sanitize import SanitizeService
 
 from utils.logger import Logger, LogLevel
 from utils.nlp.agent import Agent
@@ -50,7 +51,8 @@ def route_training_init():
 @app.route(ROUTE_ASR, methods=["POST"])
 def route_audio_prompt():
     try:
-        response = agent.handle_audio_prompt(request)
+        headers = SanitizeService.decode_headers(request.query_string)
+        response = agent.handle_audio_prompt(request, headers)
         return jsonify(response), 200
     except Exception as e:
         Logger.log(LogLevel.ERROR, f"Error processing audio prompt, {e}")
@@ -60,7 +62,8 @@ def route_audio_prompt():
 @app.route(ROUTE_TTS, methods=["POST"])
 def route_text_prompt():
     try:
-        response = agent.handle_text_prompt(request)
+        headers = SanitizeService.decode_headers(request.query_string)
+        response = agent.handle_text_prompt(request, headers)
         return jsonify(response), 200
     except Exception as e:
         Logger.log(LogLevel.ERROR, f"Error processing text prompt, {e}")

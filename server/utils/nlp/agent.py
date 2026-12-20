@@ -5,8 +5,6 @@ from transformers import AutoProcessor, AutoModelForMultimodalLM
 
 from services.audio import AudioService
 from services.env import EnvService, EnvVars
-from services.sanitize import SanitizeService
-
 from utils.nlp.enums import (
     AudioRequestMode,
     DeviceMap,
@@ -100,7 +98,6 @@ class Agent:
 
     def generate_reply(self, role, user_input: str, request_response: bool = True):
         self.record_interaction_to_history(role, user_input)
-
         response = self.prompt_llm(self.conversation_history)
         self.record_interaction_to_history(Roles.AGENT, response or "FAILED TO GENERATE RESPONSE")
 
@@ -109,8 +106,8 @@ class Agent:
         else:
             return None
 
-    def handle_audio_prompt(self, request):
-        headers = SanitizeService.decode_headers(request.query_string)
+
+    def handle_audio_prompt(self, request, headers):
         if self.DEBUG:
             Logger.log(
                 LogLevel.AGENT,
@@ -142,23 +139,11 @@ class Agent:
             ]
         )
 
-        reply = self.generate_reply(
-            Roles.USER,
-            transcription
-        )
+        reply = self.generate_reply(Roles.USER, transcription)
+        return self.build_response(headers, reply, transcription)
 
-        audio = None
-        if headers.get("narrateResponse").lower() == "true":
-            audio = self.synthesizer.generate_audio(reply)
 
-        return {
-            "reply": reply,
-            "audio": audio,
-            "transcription": transcription
-        }
-
-    def handle_text_prompt(self, request):
-        headers = SanitizeService.decode_headers(request.query_string)
+    def handle_text_prompt(self, request, headers):
         assert (
             request.form.get("userMessage") is not None
         ), "User message must be provided."
@@ -168,16 +153,9 @@ class Agent:
         if self.DEBUG:
             Logger.log(LogLevel.DEBUG, f"Request headers: {headers}")
 
-        # Generate the reply and save it to the response
         reply = self.generate_reply(Roles.USER, request.form.get("userMessage"))
-        # Return no audio data unless requested
-        audio_base64 = None
+        return self.build_response(headers, reply, None)
 
-        # If the user requested an STT response
-        if headers.get("narrateResponse") == "true":
-            audio_base64 = self.synthesizer.generate_audio(reply)
-
-        return {"reply": reply, "audio": audio_base64}
 
     def record_interaction_to_history(self, role: Roles, content: str):
         self.conversation_history.append(
@@ -193,11 +171,32 @@ class Agent:
                 f"Interaction saved: {self.conversation_history[-1]}",
             )
 
+
+    def build_response(self, headers, reply = None, transcription = None):
+        narrate_response = headers.get("narrateResponse").lower() == "true"
+        response = {}
+
+        # Return no audio data unless requested
+        audio_string_base64 = None
+        if narrate_response:
+            audio_string_base64 = self.synthesizer.text_to_speech(reply)
+
+        if reply is not None:
+            response["reply"] = reply
+        if transcription is not None:
+            response["transcription"] = transcription
+        if audio_string_base64 is not None:
+            response["audio"] = audio_string_base64
+
+        return response
+
+
     @staticmethod
     def check_and_build_model_dirs():
         os.makedirs(PRETRAINED_MODEL_DIR, exist_ok=True)
         os.makedirs(PRETRAINED_MODEL_DIR + "/logs", exist_ok=True)
         os.makedirs(PRETRAINED_MODEL_DIR + "/results", exist_ok=True)
+
 
     @staticmethod
     def find_most_recently_trained_model(directory):
