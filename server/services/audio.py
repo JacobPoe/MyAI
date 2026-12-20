@@ -1,4 +1,6 @@
+import base64
 import io
+import scipy
 
 from enum import Enum
 from pydub import AudioSegment
@@ -43,3 +45,16 @@ class AudioService:
 
         wav_buffer.close()
         return None
+
+    @staticmethod
+    def generate_audio(audio_raw):
+        # Store audio data to a buffer
+        audio_buffer = io.BytesIO()
+        scipy.io.wavfile.write(
+            audio_buffer, rate=AUDIO_SAMPLE_RATE, data=audio_raw[0]
+        )
+        audio_buffer.seek(0)
+        Logger.log(LogLevel.SYNTHESIZER, f"Audio response generated.")
+
+        # Encode the audio buffer to base64
+        return base64.b64encode(audio_buffer.read()).decode("utf-8")
