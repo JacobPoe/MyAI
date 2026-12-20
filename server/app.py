@@ -8,6 +8,8 @@ from utils.logger import Logger, LogLevel
 from utils.nlp.agent import Agent
 from utils.nlp.trainer import Trainer
 
+
+AGENT_MODEL = "google/gemma-4-E2B-it"
 DEBUG = EnvService.is_debug()
 ROUTE_ASR = EnvService.get(EnvVars.ROUTE_ASR.value, "/api/v1/asr")
 ROUTE_INIT_AGENT = EnvService.get(EnvVars.ROUTE_INIT_AGENT.value, "/api/v1/init-agent")
@@ -18,7 +20,7 @@ SERVER_PORT = EnvService.get_int(EnvVars.SERVER_PORT.value, 1587)
 
 
 # Initialize the LLM instance
-agent = Agent(DEBUG)
+agent = Agent(AGENT_MODEL, DEBUG)
 
 # Initialize the dataset training module
 trainer = Trainer(model=agent.model, model_id="google/gemma-4-E2B-it")

@@ -14,7 +14,6 @@ from utils.logger import Logger, LogLevel
 from utils.nlp.synthesizer import Synthesizer
 
 
-AGENT_MODEL = "google/gemma-4-E2B-it"
 CURRENT_WORKING_DIRECTORY = os.getcwd()
 DEVICE_MAP = EnvService.get(EnvVars.AGENT_DEVICE_MAP.value, DeviceMap.AUTO.value)
 MAX_NEW_TOKENS = EnvService.get_int(EnvVars.MAX_NEW_TOKENS.value, 32)
@@ -31,18 +30,18 @@ class Agent:
     a response to the user via the web client.
     """
 
-    def __init__(self, debug: bool = False):
-        self.agent_config = None
+    def __init__(self, agent_model, debug: bool = False):
+        self.agent_model = agent_model
         self.conversation_history = []
         self.DEBUG = debug
         self.model = None
-        self.processor = AutoProcessor.from_pretrained(AGENT_MODEL)
+        self.processor = AutoProcessor.from_pretrained(agent_model)
 
         Agent.check_and_build_model_dirs()
         pretrained_model_dir = (
             PRETRAINED_MODEL_DIR
             + "/results/"
-            + AGENT_MODEL
+            + agent_model
         )
 
         self.init_model(pretrained_model_dir)
@@ -58,14 +57,14 @@ class Agent:
     def init_model(self, model_dir: str | None):
         self.record_interaction_to_history(Roles.SYSTEM, PROMPT_STARTUP)
 
-        path = Agent.find_most_recently_trained_model(model_dir)
+        path = Agent.find_most_recently_trained_model(model_dir, self.agent_model)
         if path is not None:
             Logger.log(
                 LogLevel.AGENT,
                 f"Using most recently trained model: {path}",
             )
         else:
-            path = AGENT_MODEL
+            path = self.agent_model
             Logger.log(LogLevel.AGENT, f"Using default model: {path}")
 
         try:
@@ -78,9 +77,9 @@ class Agent:
             Logger.log(
                 LogLevel.WARN,
                 "Failed to initialize model from path: {}. Falling back to default model: {}.\nError: {}"
-                    .format(path, AGENT_MODEL, e)
+                    .format(path, self.agent_model, e)
             )
-            self.model = AutoModelForMultimodalLM.from_pretrained(AGENT_MODEL, dtype="auto", device_map=DEVICE_MAP)
+            self.model = AutoModelForMultimodalLM.from_pretrained(self.agent_model, dtype="auto", device_map=DEVICE_MAP)
 
     def prompt_llm(self, prompt: list) -> str:
         inputs = self.processor.apply_chat_template(
@@ -199,13 +198,13 @@ class Agent:
 
 
     @staticmethod
-    def find_most_recently_trained_model(directory):
+    def find_most_recently_trained_model(directory, model_name) -> str | None:
         """
         Loads the most recent model from the specified directory.
         Assumes that the models are saved to folders which follow a regular naming convention
         which ends in a timestamp.
         """
-        os.makedirs(PRETRAINED_MODEL_DIR + "/results/" + AGENT_MODEL, exist_ok=True)
+        os.makedirs(PRETRAINED_MODEL_DIR + "/results/" + model_name, exist_ok=True)
 
         folders = [
             f
