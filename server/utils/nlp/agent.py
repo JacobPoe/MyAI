@@ -7,7 +7,6 @@ from services.audio import AudioService
 from services.env import EnvService, EnvVars
 from utils.nlp.enums import (
     AudioRequestMode,
-    DeviceMap,
     Roles,
 )
 from utils.logger import Logger, LogLevel
@@ -15,7 +14,6 @@ from utils.nlp.synthesizer import Synthesizer
 
 
 CURRENT_WORKING_DIRECTORY = os.getcwd()
-DEVICE_MAP = EnvService.get(EnvVars.AGENT_DEVICE_MAP.value, DeviceMap.AUTO.value)
 MAX_NEW_TOKENS = EnvService.get_int(EnvVars.MAX_NEW_TOKENS.value, 32)
 PRETRAINED_MODEL_DIR = EnvService.get(EnvVars.PRETRAINED_MODEL_DIR.value, CURRENT_WORKING_DIRECTORY + "/.models/pretrained")
 PROMPT_STARTUP = EnvService.get(EnvVars.PROMPT_STARTUP.value, "Hello :)")
@@ -30,7 +28,7 @@ class Agent:
     a response to the user via the web client.
     """
 
-    def __init__(self, agent_model, debug: bool = False):
+    def __init__(self, agent_model, device_map, debug: bool = False):
         self.agent_model = agent_model
         self.conversation_history = []
         self.DEBUG = debug
@@ -44,7 +42,7 @@ class Agent:
             + agent_model
         )
 
-        self.init_model(pretrained_model_dir)
+        self.init_model(pretrained_model_dir, device_map)
         self.synthesizer = Synthesizer()
 
     def __del__(self):
@@ -54,7 +52,7 @@ class Agent:
         Logger.save_log(LogLevel.AGENT, self.conversation_history)
         Logger.log(LogLevel.AGENT, "Agent instance destroyed.")
 
-    def init_model(self, model_dir: str | None):
+    def init_model(self, model_dir: str | None, device_map):
         self.record_interaction_to_history(Roles.SYSTEM, PROMPT_STARTUP)
 
         path = Agent.find_most_recently_trained_model(model_dir, self.agent_model)
@@ -71,7 +69,7 @@ class Agent:
             self.model = AutoModelForMultimodalLM.from_pretrained(
                 path,
                 dtype="auto",
-                device_map=DEVICE_MAP,
+                device_map=device_map,
             )
         except Exception as e:
             Logger.log(
@@ -79,7 +77,7 @@ class Agent:
                 "Failed to initialize model from path: {}. Falling back to default model: {}.\nError: {}"
                     .format(path, self.agent_model, e)
             )
-            self.model = AutoModelForMultimodalLM.from_pretrained(self.agent_model, dtype="auto", device_map=DEVICE_MAP)
+            self.model = AutoModelForMultimodalLM.from_pretrained(self.agent_model, dtype="auto", device_map=device_map)
 
     def prompt_llm(self, prompt: list) -> str:
         inputs = self.processor.apply_chat_template(

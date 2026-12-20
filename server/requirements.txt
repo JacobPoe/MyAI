@@ -3,17 +3,20 @@
 # Dependencies
 accelerate
 audioop-lts # Resolve issue with deprecated pydub dependency
+bitsandbytes
 datasets
 Flask
 Flask-Cors
 numpy
 omnivoice
+peft
 pillow
 pydub
 python-dotenv
 scipy
 setuptools
 transformers>=5.5.0
+trl
 
 # Linting tools
 black

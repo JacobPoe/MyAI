@@ -4,12 +4,15 @@ from flask_cors import CORS
 from services.env import EnvService, EnvVars
 from services.sanitize import SanitizeService
 
+from utils.nlp.enums import DeviceMap
 from utils.logger import Logger, LogLevel
 from utils.nlp.agent import Agent
 from utils.nlp.trainer import Trainer
 
 
 AGENT_MODEL = "google/gemma-4-E2B-it"
+DEVICE_MAP = EnvService.get(EnvVars.AGENT_DEVICE_MAP.value, DeviceMap.AUTO.value)
+
 DEBUG = EnvService.is_debug()
 ROUTE_ASR = EnvService.get(EnvVars.ROUTE_ASR.value, "/api/v1/asr")
 ROUTE_INIT_AGENT = EnvService.get(EnvVars.ROUTE_INIT_AGENT.value, "/api/v1/init-agent")
@@ -20,10 +23,7 @@ SERVER_PORT = EnvService.get_int(EnvVars.SERVER_PORT.value, 1587)
 
 
 # Initialize the LLM instance
-agent = Agent(AGENT_MODEL, DEBUG)
-
-# Initialize the dataset training module
-trainer = Trainer(model=agent.model, model_id="google/gemma-4-E2B-it")
+agent = Agent(AGENT_MODEL, DEVICE_MAP, DEBUG)
 
 app = Flask(__name__)
 
@@ -34,11 +34,11 @@ CORS(app, resources={r"/*": {"origins": "*"}})
 @app.route(ROUTE_TRAINING_INIT, methods=["GET"])
 def route_training_init():
     try:
-        trainer.handle_training_start(request)
+        Trainer.start(request, AGENT_MODEL, DEVICE_MAP)
         return (
             jsonify(
                 {
-                    "message": "Training sequence completed. Please validate your results."
+                    "message": "Training sequence initiated."
                 }
             ),
             200,
