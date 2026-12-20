@@ -90,6 +90,7 @@ class Trainer:
     @staticmethod
     def start(request, model_id, device_map):
         try:
+            torch.cuda.empty_cache()
             t, p = Trainer.init_trainer_and_processor(model_id)
             opts = Trainer.parse_request_options(request)
             Logger.log(LogLevel.INFO, "Trainer initialized successfully.\nBeginning training...")
@@ -143,7 +144,7 @@ class Trainer:
                 device_map=device_map,
             )
 
-            peft_model = PeftModel.from_pretrained(base_model, PRETRAINED_MODEL_DIR)
+            peft_model = PeftModel.from_pretrained(base_model, TRAINING_ARGS.output_dir)
             merged_model = peft_model.merge_and_unload()
             merged_model.save_pretrained("merged_model", safe_serialization=True, max_shard_size="2GB")
 
