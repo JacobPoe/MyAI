@@ -92,6 +92,9 @@ This project uses the following datasets as its baseline training data. Its impo
 - Periodically save the conversation rather than all at once at shutdown
 - Client requests conversation history on startup to populate UI
 
+# Questions/Notes
+- Would it be more efficient to somehow split training across CPU and GPU - GPU for training model and CPU for reviewer model?
+
 # References
 
 ## Projects

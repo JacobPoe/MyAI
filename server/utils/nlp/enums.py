@@ -19,4 +19,5 @@ class PipelineFrameworks(Enum):
 class Roles(Enum):
     AGENT = "agent"
     USER = "user"
+    SYSTEM = "system"
 

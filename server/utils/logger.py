@@ -13,7 +13,9 @@ class LogLevel(Enum):
     ERROR = "ERROR"
     INFO = "INFO"
     SYNTHESIZER = "SYNTH"
+    SYSTEM = "SYSTEM"
     TRAINER = "TRAINER"
+    WARN = "WARN"
 
 
 class Logger:

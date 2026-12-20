@@ -47,17 +47,8 @@ class Agent:
             + AGENT_MODEL
         )
 
-        try:
-            self.record_interaction_to_history(Roles.USER, PROMPT_STARTUP)
-            self.init_model(pretrained_model_dir)
-            self.synthesizer = Synthesizer()
-        except Exception as e:
-            Logger.log(
-                LogLevel.ERROR,
-                "Failed to load agent providers from path: {}. Providers will be loaded using default pretrained model. Error: {}".format(
-                    pretrained_model_dir, e
-                ),
-            )
+        self.init_model(pretrained_model_dir)
+        self.synthesizer = Synthesizer()
 
     def __del__(self):
         if os.path.isfile("debug.wav"):
@@ -67,7 +58,9 @@ class Agent:
         Logger.log(LogLevel.AGENT, "Agent instance destroyed.")
 
     def init_model(self, model_dir: str | None):
-        path = Agent.load_most_recently_trained_model(model_dir)
+        self.record_interaction_to_history(Roles.SYSTEM, PROMPT_STARTUP)
+
+        path = Agent.find_most_recently_trained_model(model_dir)
         if path is not None:
             Logger.log(
                 LogLevel.AGENT,
@@ -77,13 +70,21 @@ class Agent:
             path = AGENT_MODEL
             Logger.log(LogLevel.AGENT, f"Using default model: {path}")
 
-        self.model = AutoModelForMultimodalLM.from_pretrained(
-            path,
-            dtype="auto",
-            device_map=DEVICE_MAP,
-        )
+        try:
+            self.model = AutoModelForMultimodalLM.from_pretrained(
+                path,
+                dtype="auto",
+                device_map=DEVICE_MAP,
+            )
+        except Exception as e:
+            Logger.log(
+                LogLevel.WARN,
+                "Failed to initialize model from path: {}. Falling back to default model: {}.\nError: {}"
+                    .format(path, AGENT_MODEL, e)
+            )
+            self.model = AutoModelForMultimodalLM.from_pretrained(AGENT_MODEL, dtype="auto", device_map=DEVICE_MAP)
 
-    def prompt_llm(self, prompt: str | list) -> str | None:
+    def prompt_llm(self, prompt: list) -> str:
         inputs = self.processor.apply_chat_template(
             prompt,
             tokenize=True,
@@ -97,7 +98,7 @@ class Agent:
         response = self.processor.decode(outputs[0][input_len:], skip_special_tokens=False).removesuffix("<turn|>")
         return response
 
-    def generate_reply(self, role, user_input: str | list, request_response: bool = True):
+    def generate_reply(self, role, user_input: str, request_response: bool = True):
         self.record_interaction_to_history(role, user_input)
 
         response = self.prompt_llm(self.conversation_history)
@@ -123,33 +124,27 @@ class Agent:
         raw_audio = request.get_data(cache=False)
         AudioService.load_audio(raw_audio)
 
-        # Prompt the model using the .wav file created by AudioService above
-        transcription = self.generate_reply(
-            Roles.USER,
+        transcription = self.prompt_llm(
             [
                 {
-                    "type": "text",
-                    "text": PROMPT_TRANSCRIPTION
-                },
-                {
-                    "type": "audio",
-                    "audio": "debug.wav"
+                    "role": Roles.SYSTEM,
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": PROMPT_TRANSCRIPTION
+                        },
+                        {
+                            "type": "audio",
+                            "audio": "debug.wav"
+                        }
+                    ]
                 }
             ]
         )
 
         reply = self.generate_reply(
             Roles.USER,
-            [
-                {
-                    "type": "text",
-                    "text": "respond to the following prompt"
-                },
-                {
-                    "type": "text",
-                    "text": transcription
-                }
-            ]
+            transcription
         )
 
         audio = None
@@ -184,7 +179,7 @@ class Agent:
 
         return {"reply": reply, "audio": audio_base64}
 
-    def record_interaction_to_history(self, role: Roles, content: str | list):
+    def record_interaction_to_history(self, role: Roles, content: str):
         self.conversation_history.append(
             {
                 "timestamp": int(time.time()),
@@ -205,7 +200,7 @@ class Agent:
         os.makedirs(PRETRAINED_MODEL_DIR + "/results", exist_ok=True)
 
     @staticmethod
-    def load_most_recently_trained_model(directory):
+    def find_most_recently_trained_model(directory):
         """
         Loads the most recent model from the specified directory.
         Assumes that the models are saved to folders which follow a regular naming convention
