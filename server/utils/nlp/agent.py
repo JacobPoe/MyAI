@@ -55,7 +55,7 @@ class Agent:
     def init_model(self):
         self.record_interaction_to_history(Roles.SYSTEM, PROMPT_STARTUP)
 
-        path = Agent.find_most_recently_trained_model(self.pretrained_model_dir, self.agent_model)
+        path = EnvService.find_most_recently_trained_model(self.pretrained_model_dir)
         if path is not None:
             Logger.log(
                 LogLevel.AGENT,
@@ -207,19 +207,3 @@ class Agent:
         os.makedirs(PRETRAINED_MODEL_DIR + "/results", exist_ok=True)
 
 
-    @staticmethod
-    def find_most_recently_trained_model(directory, model_name) -> str | None:
-        """
-        Loads the most recent model from the specified directory.
-        Assumes that the models are saved to folders which follow a regular naming convention
-        which ends in a timestamp.
-        """
-        os.makedirs(PRETRAINED_MODEL_DIR + "/results/" + model_name, exist_ok=True)
-
-        folders = [
-            f
-            for f in os.listdir(directory)
-            if os.path.isdir(os.path.join(directory, f))
-        ]
-        # Return the alphabetically last folder name
-        return directory + "/" + max(folders) if folders else None
