@@ -32,17 +32,17 @@ class Agent:
         self.agent_model = agent_model
         self.conversation_history = []
         self.DEBUG = debug
+        self.device_map = device_map
         self.model = None
         self.processor = AutoProcessor.from_pretrained(agent_model)
 
         Agent.check_and_build_model_dirs()
-        pretrained_model_dir = (
+        self.pretrained_model_dir = (
             PRETRAINED_MODEL_DIR
             + "/results/"
             + agent_model
         )
 
-        self.init_model(pretrained_model_dir, device_map)
         self.synthesizer = Synthesizer()
 
     def __del__(self):
@@ -52,10 +52,10 @@ class Agent:
         Logger.save_log(LogLevel.AGENT, self.conversation_history)
         Logger.log(LogLevel.AGENT, "Agent instance destroyed.")
 
-    def init_model(self, model_dir: str | None, device_map):
+    def init_model(self):
         self.record_interaction_to_history(Roles.SYSTEM, PROMPT_STARTUP)
 
-        path = Agent.find_most_recently_trained_model(model_dir, self.agent_model)
+        path = Agent.find_most_recently_trained_model(self.pretrained_model_dir, self.agent_model)
         if path is not None:
             Logger.log(
                 LogLevel.AGENT,
@@ -69,7 +69,7 @@ class Agent:
             self.model = AutoModelForMultimodalLM.from_pretrained(
                 path,
                 dtype="auto",
-                device_map=device_map,
+                device_map=self.device_map,
             )
         except Exception as e:
             Logger.log(
@@ -77,9 +77,17 @@ class Agent:
                 "Failed to initialize model from path: {}. Falling back to default model: {}.\nError: {}"
                     .format(path, self.agent_model, e)
             )
-            self.model = AutoModelForMultimodalLM.from_pretrained(self.agent_model, dtype="auto", device_map=device_map)
+            self.model = AutoModelForMultimodalLM.from_pretrained(
+                self.agent_model,
+                dtype="auto",
+                device_map=self.device_map
+            )
+
 
     def prompt_llm(self, prompt: list) -> str:
+        if self.model is None:
+            self.init_model()
+
         inputs = self.processor.apply_chat_template(
             prompt,
             tokenize=True,
@@ -92,6 +100,7 @@ class Agent:
         outputs = self.model.generate(**inputs, max_new_tokens=MAX_NEW_TOKENS)
         response = self.processor.decode(outputs[0][input_len:], skip_special_tokens=False).removesuffix("<turn|>")
         return response
+
 
     def generate_reply(self, role, user_input: str, request_response: bool = True):
         self.record_interaction_to_history(role, user_input)
@@ -176,6 +185,9 @@ class Agent:
         # Return no audio data unless requested
         audio_string_base64 = None
         if narrate_response:
+            if self.synthesizer.tts_model is None:
+                self.synthesizer.init_tts_model()
+
             audio_string_base64 = self.synthesizer.text_to_speech(reply)
 
         if reply is not None:

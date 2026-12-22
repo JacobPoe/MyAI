@@ -12,7 +12,6 @@ TTS_DEVICE_MAP = EnvService.get(EnvVars.TTS_DEVICE_MAP.value)
 class Synthesizer:
     def __init__(self):
         self.tts_model = None
-        self.init_tts_model()
 
     def text_to_speech(self, transcript):
         audio_raw = self.tts_model.generate(transcript)
