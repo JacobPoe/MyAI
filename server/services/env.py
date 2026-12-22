@@ -11,6 +11,7 @@ class EnvVars(Enum):
     DEBUG = "DEBUG"
     AGENT_DEVICE_MAP = "AGENT_DEVICE_MAP"
     MAX_NEW_TOKENS = "MAX_NEW_TOKENS"
+    MAX_SEQ_LENGTH = "MAX_SEQ_LENGTH"
     SELECTED_PRETRAINED_MODEL = "SELECTED_PRETRAINED_MODEL"
     PRETRAINED_MODEL_DIR = "PRETRAINED_MODEL_DIR"
     ROUTE_ASR = "ROUTE_ASR"
@@ -21,7 +22,8 @@ class EnvVars(Enum):
     SERVER_HOST = "SERVER_HOST"
     PROMPT_STARTUP = "PROMPT_STARTUP"
     PROMPT_TRANSCRIPTION = "PROMPT_TRANSCRIPTION"
-    TRAINING_ARGS_NUM_EPOCHS = "TRAINING_ARGS_NUM_EPOCHS"
+    NUM_TRAINING_EPOCHS = "NUM_TRAINING_EPOCHS"
+    TRAINING_DEVICE_MAP = "TRAINING_DEVICE_MAP"
     TRAINER_MODEL = "TRAINER_MODEL"
     TTS_DEVICE_MAP = "TTS_DEVICE_MAP"
 
@@ -58,6 +60,24 @@ class EnvService:
         else:
             value = value.strip()
             return int(value)
+
+
+    @staticmethod
+    def find_most_recently_trained_model(directory) -> str | None:
+        """
+        Loads the most recent model from the specified directory.
+        Assumes that the models are saved to folders which follow a regular naming convention
+        which ends in a timestamp.
+        """
+        os.makedirs(directory, exist_ok=True)
+
+        folders = [
+            f
+            for f in os.listdir(directory)
+            if os.path.isdir(os.path.join(directory, f))
+        ]
+        # Return the alphabetically last folder name
+        return directory + "/" + max(folders) if folders else None
 
     @staticmethod
     def is_debug() -> bool:
