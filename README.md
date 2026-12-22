@@ -96,6 +96,8 @@ This project uses the following datasets as its baseline training data. Its impo
 - Would it be more efficient to somehow split training across CPU and GPU - GPU for training model and CPU for reviewer model?
 
 # References
+- https://gemma.ai/tuning/qlora/
+- https://alan-west.hashnode.dev/how-to-fine-tune-gemma-4-on-a-gpu-with-only-8gb-of-vram
 
 ## Projects
 
