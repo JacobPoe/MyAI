@@ -14,6 +14,7 @@ from utils.nlp.synthesizer import Synthesizer
 
 
 CURRENT_WORKING_DIRECTORY = os.getcwd()
+DEVICE_MAP = EnvService.get(EnvVars.AGENT_DEVICE_MAP.value, "auto")
 MAX_NEW_TOKENS = EnvService.get_int(EnvVars.MAX_NEW_TOKENS.value, 32)
 PRETRAINED_MODEL_DIR = EnvService.get(EnvVars.PRETRAINED_MODEL_DIR.value, CURRENT_WORKING_DIRECTORY + "/.models/pretrained")
 PROMPT_STARTUP = EnvService.get(EnvVars.PROMPT_STARTUP.value, "Hello :)")
@@ -28,11 +29,10 @@ class Agent:
     a response to the user via the web client.
     """
 
-    def __init__(self, agent_model, device_map, debug: bool = False):
+    def __init__(self, agent_model, debug: bool = False):
         self.agent_model = agent_model
         self.conversation_history = []
         self.DEBUG = debug
-        self.device_map = device_map
         self.model = None
         self.processor = AutoProcessor.from_pretrained(agent_model)
 
@@ -69,7 +69,7 @@ class Agent:
             self.model = AutoModelForMultimodalLM.from_pretrained(
                 path,
                 dtype="auto",
-                device_map=self.device_map,
+                device_map=DEVICE_MAP,
             )
         except Exception as e:
             Logger.log(
@@ -80,7 +80,7 @@ class Agent:
             self.model = AutoModelForMultimodalLM.from_pretrained(
                 self.agent_model,
                 dtype="auto",
-                device_map=self.device_map
+                device_map=DEVICE_MAP
             )
 
 

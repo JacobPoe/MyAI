@@ -23,7 +23,7 @@ SERVER_PORT = EnvService.get_int(EnvVars.SERVER_PORT.value, 1587)
 
 
 # Initialize the LLM instance
-agent = Agent(AGENT_MODEL, DEVICE_MAP, DEBUG)
+AGENT = Agent(AGENT_MODEL, DEBUG)
 
 app = Flask(__name__)
 
@@ -34,7 +34,7 @@ CORS(app, resources={r"/*": {"origins": "*"}})
 @app.route(ROUTE_INIT_AGENT, methods=["GET"])
 def route_agent_init():
     try:
-        agent.init_model()
+        AGENT.init_model()
         return jsonify({ "message": "Agent wake sequence initiated." }), 200
     except Exception as e:
         Logger.log(LogLevel.ERROR, f"Error waking agent, {e}")
