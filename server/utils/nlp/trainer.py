@@ -96,7 +96,7 @@ class Trainer:
             dataset_configs = Trainer.load_dataset_configs()
             dataset = Trainer.combine_datasets(dataset_configs)
 
-            path = EnvService.find_most_recently_trained_model(PRETRAINED_MODEL_DIR + "/results/" + model_id, model_id)
+            path = EnvService.find_most_recently_trained_model(PRETRAINED_MODEL_DIR + "/results/" + model_id)
             if path is not None:
                 Logger.log(
                     LogLevel.TRAINER,
