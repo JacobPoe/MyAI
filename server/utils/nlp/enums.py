@@ -21,3 +21,7 @@ class Roles(Enum):
     USER = "user"
     SYSTEM = "system"
 
+
+class TrainingRequestOpts(Enum):
+    RESUME_FROM_CHECKPOINT = "resume_from_checkpoint"
+
