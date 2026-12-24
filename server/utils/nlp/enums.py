@@ -24,4 +24,3 @@ class Roles(Enum):
 
 class TrainingRequestOpts(Enum):
     RESUME_FROM_CHECKPOINT = "resume_from_checkpoint"
-

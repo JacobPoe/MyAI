@@ -32,7 +32,9 @@ class AudioService:
         audio_segment = AudioSegment.from_file(
             audio_buffer, format=AudioFormat.WEBM.value
         )
-        audio_segment = audio_segment.set_frame_rate(AUDIO_SAMPLE_RATE).set_channels(1)
+        audio_segment = audio_segment.set_frame_rate(
+            AUDIO_SAMPLE_RATE
+        ).set_channels(1)
         audio_segment.export(wav_buffer, format=AudioFormat.WAV.value)
         wav_buffer.seek(0)
 

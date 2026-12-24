@@ -15,8 +15,12 @@ AGENT_MODEL = "google/gemma-4-E2B-it"
 
 DEBUG = EnvService.is_debug()
 ROUTE_ASR = EnvService.get(EnvVars.ROUTE_ASR.value, "/api/v1/asr")
-ROUTE_INIT_AGENT = EnvService.get(EnvVars.ROUTE_INIT_AGENT.value, "/api/v1/init-agent")
-ROUTE_INIT_TRAINING = EnvService.get(EnvVars.ROUTE_INIT_TRAINING.value, "/api/v1/init-training")
+ROUTE_INIT_AGENT = EnvService.get(
+    EnvVars.ROUTE_INIT_AGENT.value, "/api/v1/init-agent"
+)
+ROUTE_INIT_TRAINING = EnvService.get(
+    EnvVars.ROUTE_INIT_TRAINING.value, "/api/v1/init-training"
+)
 ROUTE_TTS = EnvService.get(EnvVars.ROUTE_TTS.value, "/api/v1/tts")
 SERVER_HOST = EnvService.get(EnvVars.SERVER_HOST.value, "0.0.0.0")
 SERVER_PORT = EnvService.get_int(EnvVars.SERVER_PORT.value, 1587)
@@ -36,7 +40,7 @@ CORS(app, resources={r"/*": {"origins": "*"}})
 def route_agent_init():
     try:
         AGENT.init_model()
-        return jsonify({ "message": "Agent wake sequence initiated." }), 200
+        return jsonify({"message": "Agent wake sequence initiated."}), 200
     except Exception as e:
         Logger.log(LogLevel.ERROR, f"Error waking agent, {e}")
         return jsonify({"error": "Error waking agent."}), 500
@@ -45,14 +49,20 @@ def route_agent_init():
 @app.route(ROUTE_INIT_TRAINING, methods=["GET"])
 def route_training_init():
     try:
-        resume_from_checkpoint = request.args.get(TrainingRequestOpts.RESUME_FROM_CHECKPOINT.value, "false")
-        subprocess.run([sys.executable, "train_llm.py", AGENT_MODEL, resume_from_checkpoint], check=True)
+        resume_from_checkpoint = request.args.get(
+            TrainingRequestOpts.RESUME_FROM_CHECKPOINT.value, "false"
+        )
+        subprocess.run(
+            [
+                sys.executable,
+                "train_llm.py",
+                AGENT_MODEL,
+                resume_from_checkpoint,
+            ],
+            check=True,
+        )
         return (
-            jsonify(
-                {
-                    "message": "Training run complete."
-                }
-            ),
+            jsonify({"message": "Training run complete."}),
             200,
         )
 

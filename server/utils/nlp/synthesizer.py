@@ -9,6 +9,7 @@ from services.audio import AudioService
 AUDIO_SAMPLE_RATE = EnvService.get_int(EnvVars.AUDIO_SAMPLE_RATE.value)
 TTS_DEVICE_MAP = EnvService.get(EnvVars.TTS_DEVICE_MAP.value)
 
+
 class Synthesizer:
     def __init__(self):
         self.tts_model = None
@@ -24,11 +25,9 @@ class Synthesizer:
             self.tts_model = OmniVoice.from_pretrained(
                 "k2-fsa/OmniVoice",
                 device_map=TTS_DEVICE_MAP,
-                dtype=torch.float16
+                dtype=torch.float16,
             )
-            Logger.log(
-                LogLevel.SYNTHESIZER, "TTS model loaded successfully."
-            )
+            Logger.log(LogLevel.SYNTHESIZER, "TTS model loaded successfully.")
         except Exception as e:
             Logger.log(LogLevel.ERROR, f"TTS model failed to initialize, {e}")
             raise ValueError("TTS model failed to initialize.")

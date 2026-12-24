@@ -10,15 +10,27 @@ from utils.logger import Logger, LogLevel
 
 from datasets import load_dataset, concatenate_datasets
 from enum import Enum
-from peft import LoraConfig, PeftModel, get_peft_model, prepare_model_for_kbit_training
-from transformers import AutoProcessor, AutoModelForMultimodalLM, BitsAndBytesConfig, \
-    AutoModelForCausalLM, AutoTokenizer
+from peft import (
+    LoraConfig,
+    PeftModel,
+    get_peft_model,
+    prepare_model_for_kbit_training,
+)
+from transformers import (
+    AutoProcessor,
+    AutoModelForMultimodalLM,
+    BitsAndBytesConfig,
+    AutoModelForCausalLM,
+    AutoTokenizer,
+)
 from trl import SFTConfig, SFTTrainer
 
 MAX_NEW_TOKENS = EnvService.get_int(EnvVars.MAX_NEW_TOKENS.value, 2500)
 MAX_SEQ_LENGTH = EnvService.get_int(EnvVars.MAX_SEQ_LENGTH.value, 512)
 NUM_TRAINING_EPOCHS = EnvService.get_int(EnvVars.NUM_TRAINING_EPOCHS.value, 1)
-PRETRAINED_MODEL_DIR = EnvService.get(EnvVars.PRETRAINED_MODEL_DIR.value, "../.models/pretrained")
+PRETRAINED_MODEL_DIR = EnvService.get(
+    EnvVars.PRETRAINED_MODEL_DIR.value, "../.models/pretrained"
+)
 TRAINING_DEVICE_MAP = EnvService.get(EnvVars.TRAINING_DEVICE_MAP.value, "auto")
 
 PEFT_CONFIG = LoraConfig(
@@ -57,7 +69,7 @@ QUANTIZATION_CONFIG = BitsAndBytesConfig(
     load_in_4bit=True,
     bnb_4bit_use_double_quant=True,
     bnb_4bit_quant_type="nf4",
-    bnb_4bit_compute_dtype=torch.bfloat16
+    bnb_4bit_compute_dtype=torch.bfloat16,
 )
 
 
@@ -69,7 +81,6 @@ class Trainer:
         self.processor = None
         self.tokenizer = None
         self.trainer = None
-
 
     def start(self):
         try:
@@ -87,14 +98,20 @@ class Trainer:
     def init_training_helpers(self) -> bool:
         try:
             TRAINING_ARGS.output_dir = (
-                    PRETRAINED_MODEL_DIR + "/results/" + self.model_id + "/" + str(time.time())
+                PRETRAINED_MODEL_DIR
+                + "/results/"
+                + self.model_id
+                + "/"
+                + str(time.time())
             )
             TRAINING_ARGS.logging_dir = "/logs"
 
             dataset_configs = Trainer.load_dataset_configs()
             dataset = Trainer.combine_datasets(dataset_configs)
 
-            path = EnvService.find_most_recently_trained_model(PRETRAINED_MODEL_DIR + "/results/" + self.model_id)
+            path = EnvService.find_most_recently_trained_model(
+                PRETRAINED_MODEL_DIR + "/results/" + self.model_id
+            )
             if path is not None:
                 Logger.log(
                     LogLevel.TRAINER,
@@ -115,14 +132,16 @@ class Trainer:
 
             self.processor = AutoProcessor.from_pretrained(path)
             self.tokenizer = AutoTokenizer.from_pretrained(path)
-            tokenized_dataset = Trainer.tokenize_dataset(dataset, self.tokenizer)
+            tokenized_dataset = Trainer.tokenize_dataset(
+                dataset, self.tokenizer
+            )
 
             self.trainer = SFTTrainer(
                 model=model,
                 args=TRAINING_ARGS,
                 train_dataset=tokenized_dataset["train"],
                 eval_dataset=tokenized_dataset["test"],
-                quantization_config=QUANTIZATION_CONFIG
+                quantization_config=QUANTIZATION_CONFIG,
             )
             Logger.log(LogLevel.TRAINER, "Trainer initialized successfully.")
 
@@ -144,12 +163,18 @@ class Trainer:
                 low_cpu_mem_usage=True,
                 dtype=torch.bfloat16,
                 device_map=TRAINING_DEVICE_MAP,
-                offload_buffers=True
+                offload_buffers=True,
             )
 
-            peft_model = PeftModel.from_pretrained(base_model, TRAINING_ARGS.output_dir)
+            peft_model = PeftModel.from_pretrained(
+                base_model, TRAINING_ARGS.output_dir
+            )
             merged_model = peft_model.merge_and_unload()
-            merged_model.save_pretrained(TRAINING_ARGS.output_dir, safe_serialization=True, max_shard_size="512MB")
+            merged_model.save_pretrained(
+                TRAINING_ARGS.output_dir,
+                safe_serialization=True,
+                max_shard_size="512MB",
+            )
 
             del base_model, peft_model, merged_model
             gc.collect()
@@ -169,10 +194,7 @@ class Trainer:
 
         def tokenize_function(examples):
             # Tokenize the text, pad to max_length, and truncate if necessary
-            tokenized = t(
-                examples["text"],
-                truncation=True
-            )
+            tokenized = t(examples["text"], truncation=True)
             # For language modeling, the labels are the input_ids themselves
             tokenized["labels"] = tokenized["input_ids"].copy()
             return tokenized
@@ -204,7 +226,8 @@ class Trainer:
                                 # Take the first answer if it's a list
                                 values.append(
                                     val["text"][0]
-                                    if isinstance(val["text"], list) and val["text"]
+                                    if isinstance(val["text"], list)
+                                    and val["text"]
                                     else ""
                                 )
                             else:
@@ -228,5 +251,3 @@ class Trainer:
         with open(datasets_path, "r", encoding="utf-8") as f:
             data = json.load(f)
         return data
-
-

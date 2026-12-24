@@ -35,7 +35,9 @@ DEBUG = _DEBUG.lower() == "true" if _DEBUG else False
 class EnvService:
     @staticmethod
     def get(key: str, default: str = None) -> str:
-        assert EnvVars(key) is not None, f"Invalid environment variable key: {key}"
+        assert (
+            EnvVars(key) is not None
+        ), f"Invalid environment variable key: {key}"
 
         value = os.getenv(key)
         if value is None or value == "":
@@ -49,7 +51,9 @@ class EnvService:
 
     @staticmethod
     def get_int(key: str, default: int = None) -> int:
-        assert EnvVars(key) is not None, f"Invalid environment variable key: {key}"
+        assert (
+            EnvVars(key) is not None
+        ), f"Invalid environment variable key: {key}"
 
         value = os.getenv(key)
         if value is None or value == "":
@@ -60,7 +64,6 @@ class EnvService:
         else:
             value = value.strip()
             return int(value)
-
 
     @staticmethod
     def find_most_recently_trained_model(directory) -> str | None:
