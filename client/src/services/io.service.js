@@ -20,7 +20,6 @@ const postTextPrompt = async (props) => {
     formData.append("userMessage", props.message || "");
     formData.append("narrateResponse", props.requestNarratedResponses || false);
     if (props.file) {
-        console.log(props.file);
         formData.append("files", props.file.current.files[0]);
     }
 
