@@ -49,20 +49,20 @@ const Chatbot = (props) => {
     return (
         <div id={ props.id ? props.id : '' + "--chatbot-view" }>
             <ChatWindow id={props.id} messages={messages} />
-            <div className={"prompt-container"}>
+            <div className={"prompt-controls"}>
                 <div className={"row post-prompt__text"}>
                     <Text id={"prompt-chatbot"} text={message} onChangeHandler={setMessage} />
                     <Image id={"upload-image"} fileRef={fileRef} fileName={fileName} setFileName={setFileName} />
-                    <Button id={"post-prompt__text"} onClickHandler={submitTextPrompt} text={"Send ⮚"} />
-                    <AudioRecorder
-                        id={"post-prompt__audio__question"}
-                        requestNarratedResponses={requestNarratedResponses}
-                        setMessagesRef={setMessages}
-                        mode="question"
-                        text="TALK"
-                        buttonLabel={recorderLabelTalk}
-                    />
                     <div className={"row-right post-prompt__tts"}>
+                        <Button id={"post-prompt__text"} onClickHandler={submitTextPrompt} text={"Send ⮚"} />
+                        <AudioRecorder
+                            id={"post-prompt__audio__question"}
+                            requestNarratedResponses={requestNarratedResponses}
+                            setMessagesRef={setMessages}
+                            mode="question"
+                            text="TALK"
+                            buttonLabel={recorderLabelTalk}
+                        />
                         <Checkbox
                             id={"request-narrated-responses"}
                             action={"TTS"}
