@@ -22,7 +22,15 @@ const Chatbot = (props) => {
     const [requestNarratedResponses, setRequestNarratedResponses] = useState(false);
 
     const submitTextPrompt = async () => {
-        setMessages(prevMessages => [...prevMessages, {text: message, type: 'user'}]);
+        const newMessages = [];
+        if (message.length) {
+            newMessages.push({ text: message, type: 'user' });
+        }
+        if (fileName.length) {
+            newMessages.push({ text: fileName, type: 'user' });
+        }
+
+        setMessages(previousMessages => [...previousMessages, ...newMessages]);
         setMessage("");
         setFileName("");
 
