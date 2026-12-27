@@ -1,6 +1,9 @@
 import os
 import time
+from io import BytesIO
+from typing import Any
 
+from PIL import Image
 from transformers import AutoProcessor, AutoModelForMultimodalLM
 
 from services.audio import AudioService
@@ -57,7 +60,7 @@ class Agent:
 
     def init_model(self):
         if self.model is None:
-            self.model = "Loading..." # Prevent multiple instantiation attempts after mashing Refresh in the client
+            self.model = "Loading..."  # Prevent multiple instantiation attempts after mashing Refresh in the client
             self.record_interaction_to_history(Roles.SYSTEM, PROMPT_STARTUP)
 
             path = EnvService.find_most_recently_trained_model(
@@ -108,19 +111,13 @@ class Agent:
         ).removesuffix("<turn|>")
         return response
 
-    def generate_reply(
-        self, role, user_input: str, request_response: bool = True
-    ):
+    def generate_reply(self, role, user_input: str):
         self.record_interaction_to_history(role, user_input)
         response = self.prompt_llm(self.conversation_history)
         self.record_interaction_to_history(
             Roles.AGENT, response or "FAILED TO GENERATE RESPONSE"
         )
-
-        if request_response:
-            return response
-        else:
-            return None
+        return response
 
     def handle_audio_prompt(self, request, headers):
         if self.DEBUG:
@@ -169,10 +166,42 @@ class Agent:
         if self.DEBUG:
             Logger.log(LogLevel.DEBUG, f"Request headers: {headers}")
 
-        reply = self.generate_reply(Roles.USER, request.form.get("userMessage"))
+        if len(request.files) > 0:
+            reply = self.handle_prompt_with_file(
+                request.form.get("userMessage"), request.files
+            )
+        else:
+            reply = self.generate_reply(
+                Roles.USER, request.form.get("userMessage")
+            )
         return self.build_response(headers, reply, None)
 
-    def record_interaction_to_history(self, role: Roles, content: str):
+    def handle_prompt_with_file(self, message, files):
+        image_bytes = files["files"].read()
+        image = Image.open(BytesIO(image_bytes)).convert("RGB")
+
+        input = [{"role": Roles.USER, "content": []}]
+        if len(message) > 0:
+            input[0]["content"].append({"type": "text", "text": message})
+
+        input[0]["content"].append(
+            {
+                "type": "text",
+                "text": "Analyze the file(s) and report the contents.",
+            }
+        )
+        input[0]["content"].append(
+            {"type": "image", "image": image},
+        )
+
+        self.record_interaction_to_history(Roles.USER, input[0]["content"])
+        response = self.prompt_llm(input)
+        self.record_interaction_to_history(Roles.AGENT, response)
+        return response
+
+    def record_interaction_to_history(
+        self, role: Roles, content: str | list[Any]
+    ):
         self.conversation_history.append(
             {
                 "timestamp": int(time.time()),
