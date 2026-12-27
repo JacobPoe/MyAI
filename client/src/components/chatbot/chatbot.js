@@ -5,6 +5,7 @@ import { IOService } from "../../services/io.service";
 import AudioRecorder from "../controls/audio-recorder/audio-recorder";
 import ChatWindow from "../views/chat-window/chat-window";
 import Checkbox from "../controls/input/checkbox/checkbox";
+import Image from "../controls/input/image/image";
 import Text from "../controls/input/text/text";
 import Button from "../controls/button/button";
 
@@ -15,6 +16,7 @@ const recorderLabelTalk = "Record audio using your system microphone and get a c
 
 const Chatbot = (props) => {
     const fileRef = useRef(null);
+    const [fileName, setFileName] = React.useState("");
     const [message, setMessage] = React.useState("");
     const [messages, setMessages] = React.useState([]);
     const [requestNarratedResponses, setRequestNarratedResponses] = useState(false);
@@ -22,6 +24,7 @@ const Chatbot = (props) => {
     const submitTextPrompt = async () => {
         setMessages(prevMessages => [...prevMessages, {text: message, type: 'user'}]);
         setMessage("");
+        setFileName("");
 
         const file = fileRef;
         await IOService.postTextPrompt({
@@ -41,7 +44,7 @@ const Chatbot = (props) => {
             <div className={"prompt-container"}>
                 <div className={"row post-prompt__text"}>
                     <Text id={"prompt-chatbot"} text={message} onChangeHandler={setMessage} />
-                    <input id="upload-file" type="file" ref={fileRef} />
+                    <Image id={"upload-image"} fileRef={fileRef} fileName={fileName} setFileName={setFileName} />
                     <Button id={"post-prompt__text"} onClickHandler={submitTextPrompt} text={"Send ⮚"} />
                     <AudioRecorder
                         id={"post-prompt__audio__question"}
