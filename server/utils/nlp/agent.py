@@ -56,36 +56,38 @@ class Agent:
         Logger.log(LogLevel.AGENT, "Agent instance destroyed.")
 
     def init_model(self):
-        self.record_interaction_to_history(Roles.SYSTEM, PROMPT_STARTUP)
+        if self.model is None:
+            self.model = "Loading..." # Prevent multiple instantiation attempts after mashing Refresh in the client
+            self.record_interaction_to_history(Roles.SYSTEM, PROMPT_STARTUP)
 
-        path = EnvService.find_most_recently_trained_model(
-            self.pretrained_model_dir
-        )
-        if path is not None:
-            Logger.log(
-                LogLevel.AGENT,
-                f"Using most recently trained model: {path}",
+            path = EnvService.find_most_recently_trained_model(
+                self.pretrained_model_dir
             )
-        else:
-            path = self.agent_model
-            Logger.log(LogLevel.AGENT, f"Using default model: {path}")
+            if path is not None:
+                Logger.log(
+                    LogLevel.AGENT,
+                    f"Using most recently trained model: {path}",
+                )
+            else:
+                path = self.agent_model
+                Logger.log(LogLevel.AGENT, f"Using default model: {path}")
 
-        try:
-            self.model = AutoModelForMultimodalLM.from_pretrained(
-                path,
-                dtype="auto",
-                device_map=DEVICE_MAP,
-            )
-        except Exception as e:
-            Logger.log(
-                LogLevel.WARN,
-                "Failed to initialize model from path: {}. Falling back to default model: {}.\nError: {}".format(
-                    path, self.agent_model, e
-                ),
-            )
-            self.model = AutoModelForMultimodalLM.from_pretrained(
-                self.agent_model, dtype="auto", device_map=DEVICE_MAP
-            )
+            try:
+                self.model = AutoModelForMultimodalLM.from_pretrained(
+                    path,
+                    dtype="auto",
+                    device_map=DEVICE_MAP,
+                )
+            except Exception as e:
+                Logger.log(
+                    LogLevel.WARN,
+                    "Failed to initialize model from path: {}. Falling back to default model: {}.\nError: {}".format(
+                        path, self.agent_model, e
+                    ),
+                )
+                self.model = AutoModelForMultimodalLM.from_pretrained(
+                    self.agent_model, dtype="auto", device_map=DEVICE_MAP
+                )
 
     def prompt_llm(self, prompt: list) -> str:
         if self.model is None:
