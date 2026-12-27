@@ -1,4 +1,4 @@
-import React, {useState} from "react";
+import React, {useRef, useState} from "react";
 
 import { IOService } from "../../services/io.service";
 
@@ -14,6 +14,7 @@ const ttsWarningMsg = "Request TTS replies (this will significantly increase res
 const recorderLabelTalk = "Record audio using your system microphone and get a chatbot response.";
 
 const Chatbot = (props) => {
+    const fileRef = useRef(null);
     const [message, setMessage] = React.useState("");
     const [messages, setMessages] = React.useState([]);
     const [requestNarratedResponses, setRequestNarratedResponses] = useState(false);
@@ -21,9 +22,16 @@ const Chatbot = (props) => {
     const submitTextPrompt = async () => {
         setMessages(prevMessages => [...prevMessages, {text: message, type: 'user'}]);
         setMessage("");
-        await IOService.postTextPrompt({message, requestNarratedResponses})
+
+        const file = fileRef;
+        await IOService.postTextPrompt({
+            message,
+            file,
+            requestNarratedResponses
+        })
             .then((response) => {
                 setMessages(prevMessages => [...prevMessages, {text: response.text, type: 'system'}]);
+                fileRef.current.value = "";
             })
     }
 
@@ -33,6 +41,7 @@ const Chatbot = (props) => {
             <div className={"prompt-container"}>
                 <div className={"row post-prompt__text"}>
                     <Text id={"prompt-chatbot"} text={message} onChangeHandler={setMessage} />
+                    <input id="upload-file" type="file" ref={fileRef} />
                     <Button id={"post-prompt__text"} onClickHandler={submitTextPrompt} text={"Send ⮚"} />
                     <AudioRecorder
                         id={"post-prompt__audio__question"}

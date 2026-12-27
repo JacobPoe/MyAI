@@ -16,16 +16,23 @@ const handleAudioPlayback = async (data) => {
 };
 
 const postTextPrompt = async (props) => {
-    const response = await HTTPService.post({
+    const formData = new FormData();
+    formData.append("userMessage", props.message || "");
+    formData.append("narrateResponse", props.requestNarratedResponses || false);
+    if (props.file) {
+        console.log(props.file);
+        formData.append("files", props.file.current.files[0]);
+    }
+
+    const request = {
         endpoint: 'api/v1/tts',
         params: {
             "narrateResponse": props.requestNarratedResponses || false,
             "mode": props.mode || "question"
         },
-        formData: {
-            "userMessage": props.message || ""
-        }
-    });
+        body: formData
+    }
+    const response = await HTTPService.post(request);
 
     if (response.audio) {
         await handleAudioPlayback(response);
