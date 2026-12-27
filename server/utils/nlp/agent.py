@@ -167,7 +167,7 @@ class Agent:
             Logger.log(LogLevel.DEBUG, f"Request headers: {headers}")
 
         if len(request.files) > 0:
-            reply = self.handle_prompt_with_file(
+            reply = self.generate_reply_from_image(
                 request.form.get("userMessage"), request.files
             )
         else:
@@ -176,20 +176,20 @@ class Agent:
             )
         return self.build_response(headers, reply, None)
 
-    def handle_prompt_with_file(self, message, files):
+    def generate_reply_from_image(self, message, files):
         image_bytes = files["files"].read()
         image = Image.open(BytesIO(image_bytes)).convert("RGB")
 
         input = [{"role": Roles.USER, "content": []}]
         if len(message) > 0:
             input[0]["content"].append({"type": "text", "text": message})
-
-        input[0]["content"].append(
-            {
-                "type": "text",
-                "text": "Analyze the file(s) and report the contents.",
-            }
-        )
+        else:
+            input[0]["content"].append(
+                {
+                    "type": "text",
+                    "text": "Analyze the image and report the contents.",
+                }
+            )
         input[0]["content"].append(
             {"type": "image", "image": image},
         )
