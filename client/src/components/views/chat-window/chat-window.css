@@ -46,53 +46,28 @@
 }
 
 
-/* General Footer Styling */
 .prompt-controls {
-    /* Apply base background and text colors from theme variables */
     background-color: var(--bg);
     color: var(--fg);
-    border-top: var(--border); /* Use the defined border for separation */
-    padding: var(--space-6) var(--space-4); /* Use a standard spacing scale */
-
-    /* Ensure the footer has the expected light/dark surface treatment if applicable */
-    /* You might choose .surface or .glass-panel based on desired effect */
-    /* Example using surface for a slightly elevated look */
-    /* box-shadow: var(--shadow-sm); */
-
-    /* Ensure good text contrast against the background */
+    border-top: var(--border);
+    padding: var(--space-6) var(--space-4);
     line-height: 1.6;
 }
 
-/* Specific adjustments for the Light Theme footer if it was explicitly broken */
 .prompt-controls[data-theme="light"],
 .prompt-controls.light-mode {
-    /* Explicitly re-apply light theme properties if needed, 
-       ensuring consistency if the bug was overriding variables */
     background-color: var(--bg);
     color: var(--fg);
     border-top: var(--border);
 }
 
-/* Specific adjustments for the Dark Theme footer */
 .prompt-controls[data-theme="dark"],
 .prompt-controls.dark-mode {
-    /* Explicitly re-apply dark theme properties if needed */
     background-color: var(--bg);
     color: var(--fg);
     border-top: var(--border);
 }
 
-
-/* If your footer uses a specific class like .prompt-controls-content or .prompt-controls-bg, 
-   ensure those elements inherit correctly, or override them here. */
-.prompt-controls .content-area {
-    /* Example: If the content area within the footer needs a glass effect */
-    /* background: var(--glass); 
-       backdrop-filter: blur(10px); */
-}
-
-/* If the bug relates to text color contrast specifically in light mode, 
-   you might need to increase contrast if the base variables fail for the footer text */
 .prompt-controls[data-theme="light"] .prompt-controls-text-heavy {
-    color: var(--fg); /* Revert to main text color */
+    color: var(--fg);
 }

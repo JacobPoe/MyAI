@@ -41,8 +41,6 @@ class AudioService:
         Logger.log(LogLevel.DEBUG, "Saving audio prompt to debug.wav")
         with open("debug.wav", "wb") as f:
             f.write(wav_buffer.getvalue())
-
-        # audio_data = wav.read(wav_buffer)
         Logger.log(LogLevel.INFO, "Audio data loaded successfully.")
 
         wav_buffer.close()
@@ -50,7 +48,6 @@ class AudioService:
 
     @staticmethod
     def generate_audio(audio_raw):
-        # Store audio data to a buffer
         audio_buffer = io.BytesIO()
         scipy.io.wavfile.write(
             audio_buffer, rate=AUDIO_SAMPLE_RATE, data=audio_raw[0]
@@ -58,5 +55,4 @@ class AudioService:
         audio_buffer.seek(0)
         Logger.log(LogLevel.SYNTHESIZER, f"Audio response generated.")
 
-        # Encode the audio buffer to base64
         return base64.b64encode(audio_buffer.read()).decode("utf-8")

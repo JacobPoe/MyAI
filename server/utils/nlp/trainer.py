@@ -193,9 +193,7 @@ class Trainer:
         """
 
         def tokenize_function(examples):
-            # Tokenize the text, pad to max_length, and truncate if necessary
             tokenized = t(examples["text"], truncation=True)
-            # For language modeling, the labels are the input_ids themselves
             tokenized["labels"] = tokenized["input_ids"].copy()
             return tokenized
 
