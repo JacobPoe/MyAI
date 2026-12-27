@@ -2,7 +2,8 @@ import { HTTPService } from "./http.service";
 
 const handleAudioPlayback = async (data) => {
     const df = document.createDocumentFragment();
-    const blob = data.blob ? data.blob : new Blob([Uint8Array.from(atob(data.audio), c => c.charCodeAt(0))]);
+    const blob = new Blob([Uint8Array.from(atob(data.audio), c => c.charCodeAt(0))]);
+
     const url = URL.createObjectURL(blob);
     const audio = new Audio(url);
 
@@ -15,16 +16,22 @@ const handleAudioPlayback = async (data) => {
 };
 
 const postTextPrompt = async (props) => {
-    const response = await HTTPService.post({
+    const formData = new FormData();
+    formData.append("userMessage", props.message || "");
+    formData.append("narrateResponse", props.requestNarratedResponses || false);
+    if (props.file) {
+        formData.append("files", props.file.current.files[0]);
+    }
+
+    const request = {
         endpoint: 'api/v1/tts',
         params: {
             "narrateResponse": props.requestNarratedResponses || false,
             "mode": props.mode || "question"
         },
-        formData: {
-            "userMessage": props.message || ""
-        }
-    });
+        body: formData
+    }
+    const response = await HTTPService.post(request);
 
     if (response.audio) {
         await handleAudioPlayback(response);
@@ -53,7 +60,7 @@ const postAudioPrompt = async (blob, props) => {
     }
 
     return {
-        text: response.reply || "",
+        reply: response.reply || "",
         transcription: response.transcription || "",
     }
 };

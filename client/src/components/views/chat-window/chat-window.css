@@ -44,3 +44,30 @@
     border: var(--border-width) solid var(--border);
     background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
 }
+
+
+.prompt-controls {
+    background-color: var(--bg);
+    color: var(--fg);
+    border-top: var(--border);
+    padding: var(--space-6) var(--space-4);
+    line-height: 1.6;
+}
+
+.prompt-controls[data-theme="light"],
+.prompt-controls.light-mode {
+    background-color: var(--bg);
+    color: var(--fg);
+    border-top: var(--border);
+}
+
+.prompt-controls[data-theme="dark"],
+.prompt-controls.dark-mode {
+    background-color: var(--bg);
+    color: var(--fg);
+    border-top: var(--border);
+}
+
+.prompt-controls[data-theme="light"] .prompt-controls-text-heavy {
+    color: var(--fg);
+}

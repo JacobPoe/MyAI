@@ -1,57 +1,68 @@
-import React, {useState} from "react";
+import React, {useRef, useState} from "react";
 
 import { IOService } from "../../services/io.service";
 
 import AudioRecorder from "../controls/audio-recorder/audio-recorder";
 import ChatWindow from "../views/chat-window/chat-window";
 import Checkbox from "../controls/input/checkbox/checkbox";
+import Image from "../controls/input/image/image";
 import Text from "../controls/input/text/text";
 import Button from "../controls/button/button";
 
 import "./chatbot.css";
 
 const ttsWarningMsg = "Request TTS replies (this will significantly increase response times and resource consumption).";
-const recorderLabelTranscribe = "Transcribe audio to text only (no chatbot response).";
 const recorderLabelTalk = "Record audio using your system microphone and get a chatbot response.";
 
 const Chatbot = (props) => {
+    const fileRef = useRef(null);
+    const [fileName, setFileName] = React.useState("");
     const [message, setMessage] = React.useState("");
     const [messages, setMessages] = React.useState([]);
     const [requestNarratedResponses, setRequestNarratedResponses] = useState(false);
 
     const submitTextPrompt = async () => {
-        setMessages(prevMessages => [...prevMessages, {text: message, type: 'user'}]);
+        const newMessages = [];
+        if (message.length) {
+            newMessages.push({ text: message, type: 'user' });
+        }
+        if (fileName.length) {
+            newMessages.push({ text: fileName, type: 'user' });
+        }
+
+        setMessages(previousMessages => [...previousMessages, ...newMessages]);
         setMessage("");
-        await IOService.postTextPrompt({message, requestNarratedResponses})
+        setFileName("");
+
+        const file = fileRef;
+        await IOService.postTextPrompt({
+            message,
+            file,
+            requestNarratedResponses
+        })
             .then((response) => {
                 setMessages(prevMessages => [...prevMessages, {text: response.text, type: 'system'}]);
+                fileRef.current.value = "";
             })
     }
 
     return (
         <div id={ props.id ? props.id : '' + "--chatbot-view" }>
             <ChatWindow id={props.id} messages={messages} />
-            <div className={"prompt-container"}>
+            <div className={"prompt-controls"}>
                 <div className={"row post-prompt__text"}>
                     <Text id={"prompt-chatbot"} text={message} onChangeHandler={setMessage} />
-                    <Button id={"post-prompt__text"} onClickHandler={submitTextPrompt} text={"Send ⮚"} />
-                    <AudioRecorder
-                        id={"post-prompt__audio__question"}
-                        requestNarratedResponses={requestNarratedResponses}
-                        setMessagesRef={setMessages}
-                        mode="question"
-                        text="TALK"
-                        buttonLabel={recorderLabelTalk}
-                    />
-                    <AudioRecorder
-                        id={"post-prompt__audio__transcribe"}
-                        requestNarratedResponses={requestNarratedResponses}
-                        setMessagesRef={setMessages}
-                        mode="transcribe"
-                        text="TRANSCRIBE"
-                        buttonLabel={recorderLabelTranscribe}
-                    />
+                    <Image id={"upload-image"} fileRef={fileRef} fileName={fileName} setFileName={setFileName} />
                     <div className={"row-right post-prompt__tts"}>
+                        <Button id={"post-prompt__text"} onClickHandler={submitTextPrompt} text={"Send ⮚"} />
+                        <AudioRecorder
+                            id={"post-prompt__audio__question"}
+                            requestNarratedResponses={requestNarratedResponses}
+                            setMessagesRef={setMessages}
+                            mode="question"
+                            text="TALK"
+                            buttonLabel={recorderLabelTalk}
+                        />
                         <Checkbox
                             id={"request-narrated-responses"}
                             action={"TTS"}
