@@ -84,16 +84,11 @@ This project uses the following datasets as its baseline training data. Its impo
 - Create a spinner on the client while waiting for responses
 - Add duration of thinking to client response body
 - Ability to swap models (requires rewriting of agent.py to be more generic and to call methods of model-specific files)
-- Configure Trainer to run on GPU
-- Fix light/dark mode toggle
 - UI sliders to control model parameters like max token counts and updating the API to support those params
 - Make the project edit itself
 - Decouple transcription and generated responses returned to web client
 - Periodically save the conversation rather than all at once at shutdown
 - Client requests conversation history on startup to populate UI
-
-# Questions/Notes
-- Would it be more efficient to somehow split training across CPU and GPU - GPU for training model and CPU for reviewer model?
 
 # References
 - https://gemma.ai/tuning/qlora/
