@@ -4,6 +4,7 @@ import { IOService } from "jake-compoenents/dist/services/io.service";
 
 import AudioRecorder from "jake-compoenents/dist/components/controls/audio-recorder/audio-recorder";
 import Checkbox from "jake-compoenents/dist/components/controls/input/checkbox/checkbox";
+import Image from "jake-compoenents/dist/components/controls/input/image/image";
 import Text from "jake-compoenents/dist/components/controls/input/text/text";
 import Button from "jake-compoenents/dist/components/controls/button/button";
 
