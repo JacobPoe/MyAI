@@ -56,7 +56,7 @@
   },
   {
     "name": "Doc Formats CSV 1",
-    "active": false,
+    "active": true,
     "hf_id": "datasets-examples/doc-formats-csv-1",
     "pattern": "<Question>What sound does a {} make?</Question><Answer>{}</Answer>",
     "columns": ["kind", "sound"],

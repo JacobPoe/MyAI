@@ -4,7 +4,7 @@ const defaultHeaders = {};
 const post = async (props) => {
     const requestUrl = buildRequestUrl(props);
 
-    let headers = props.headers || defaultHeaders;
+    const headers = props.headers || defaultHeaders;
     let body = props.body || null;
 
     if (props.formData) {
@@ -23,6 +23,18 @@ const post = async (props) => {
     return await response.json();
 };
 
+const get = async (props) => {
+    const requestUrl = buildRequestUrl(props);
+
+    const headers = props.headers || defaultHeaders;
+    const response = await fetch(requestUrl, {
+        method: "GET",
+        headers: headers
+    })
+
+    return await response.json();
+}
+
 const buildRequestUrl = (props) => {
     const params = props.params
         ? `?${new URLSearchParams(props.params).toString()}`
@@ -31,5 +43,6 @@ const buildRequestUrl = (props) => {
 };
 
 export const HTTPService = {
+    get,
     post
 };

@@ -1,31 +1,31 @@
-import json
 import os
 import time
-import torch
+from io import BytesIO
+from typing import Any
 
-from transformers import AutoTokenizer, AutoModelForCausalLM, set_seed
+from PIL import Image
+from transformers import AutoProcessor, AutoModelForMultimodalLM
 
 from services.audio import AudioService
 from services.env import EnvService, EnvVars
-from services.sanitize import SanitizeService
-
 from utils.nlp.enums import (
     AudioRequestMode,
-    ConfigType,
-    DeviceMap,
-    PipelineFrameworks,
-    Models,
     Roles,
 )
 from utils.logger import Logger, LogLevel
 from utils.nlp.synthesizer import Synthesizer
 
-
-AGENT_MODEL = EnvService.get(EnvVars.DEFAULT_MODEL.value, Models.GPT2.value)
 CURRENT_WORKING_DIRECTORY = os.getcwd()
-DEVICE_MAP = EnvService.get(EnvVars.DEVICE_MAP.value, DeviceMap.AUTO.value)
+DEVICE_MAP = EnvService.get(EnvVars.AGENT_DEVICE_MAP.value, "auto")
 MAX_NEW_TOKENS = EnvService.get_int(EnvVars.MAX_NEW_TOKENS.value, 32)
-PRETRAINED_MODEL_DIR = EnvService.get(EnvVars.PRETRAINED_MODEL_DIR.value, CURRENT_WORKING_DIRECTORY + "/.models/pretrained")
+PRETRAINED_MODEL_DIR = EnvService.get(
+    EnvVars.PRETRAINED_MODEL_DIR.value,
+    CURRENT_WORKING_DIRECTORY + "/.models/pretrained",
+)
+PROMPT_STARTUP = EnvService.get(EnvVars.PROMPT_STARTUP.value, "Hello :)")
+PROMPT_TRANSCRIPTION = EnvService.get(
+    EnvVars.PROMPT_TRANSCRIPTION.value, "Transcribe this."
+)
 
 
 class Agent:
@@ -37,76 +37,89 @@ class Agent:
     a response to the user via the web client.
     """
 
-    def __init__(self, debug: bool = False):
+    def __init__(self, agent_model, debug: bool = False):
+        self.agent_model = agent_model
         self.conversation_history = []
         self.DEBUG = debug
-        self.agent_config = None
-        self.model_config = None
         self.model = None
-        self.tokenizer = None
+        self.processor = AutoProcessor.from_pretrained(agent_model)
 
         Agent.check_and_build_model_dirs()
-        pretrained_model_dir = (
-            PRETRAINED_MODEL_DIR
-            + "/results/"
-            + AGENT_MODEL
+        self.pretrained_model_dir = (
+            PRETRAINED_MODEL_DIR + "/results/" + agent_model
         )
 
-        try:
-            self.synthesizer = Synthesizer()
-            self.tokenizer = Agent.get_tokenizer_from_pretrained()
-            self.init_model(pretrained_model_dir)
-        except Exception as e:
-            Logger.log(
-                LogLevel.ERROR,
-                "Failed to load agent providers from path: {}. Providers will be loaded using default pretrained model. Error: {}".format(
-                    pretrained_model_dir, e
-                ),
-            )
-
-        if self.model is None or self.tokenizer is None:
-            self.init_default_providers()
+        self.synthesizer = Synthesizer()
 
     def __del__(self):
+        if os.path.isfile("debug.wav"):
+            os.remove("debug.wav")
+
         Logger.save_log(LogLevel.AGENT, self.conversation_history)
         Logger.log(LogLevel.AGENT, "Agent instance destroyed.")
 
-    def generate_reply(self, user_input: str):
-        self.record_interaction_to_history(Roles.USER, user_input)
+    def init_model(self):
+        if self.model is None:
+            self.model = "Loading..."  # Prevent multiple instantiation attempts after mashing Refresh in the client
+            self.record_interaction_to_history(Roles.SYSTEM, PROMPT_STARTUP)
 
-        if self.tokenizer.chat_template is not None:
-            Logger.log(
-                LogLevel.AGENT,
-                "Using tokenizer's built-in chat template for tokenization.",
+            path = EnvService.find_most_recently_trained_model(
+                self.pretrained_model_dir
             )
-            to_tokenize = self.tokenizer.apply_chat_template(
-                self.conversation_history,
-                tokenize=False,
-                add_generation_prompt=True,
-            )
-        else:
-            to_tokenize = self.conversation_history[-1].get("content")
+            if path is not None:
+                Logger.log(
+                    LogLevel.AGENT,
+                    f"Using most recently trained model: {path}",
+                )
+            else:
+                path = self.agent_model
+                Logger.log(LogLevel.AGENT, f"Using default model: {path}")
 
-        model_inputs = self.tokenizer(
-            [to_tokenize], return_tensors=PipelineFrameworks.PYTORCH.value
+            try:
+                self.model = AutoModelForMultimodalLM.from_pretrained(
+                    path,
+                    dtype="auto",
+                    device_map=DEVICE_MAP,
+                )
+            except Exception as e:
+                Logger.log(
+                    LogLevel.WARN,
+                    "Failed to initialize model from path: {}. Falling back to default model: {}.\nError: {}".format(
+                        path, self.agent_model, e
+                    ),
+                )
+                self.model = AutoModelForMultimodalLM.from_pretrained(
+                    self.agent_model, dtype="auto", device_map=DEVICE_MAP
+                )
+
+    def prompt_llm(self, prompt: list) -> str:
+        if self.model is None:
+            self.init_model()
+
+        inputs = self.processor.apply_chat_template(
+            prompt,
+            tokenize=True,
+            return_dict=True,
+            return_tensors="pt",
+            add_generation_prompt=True,
         ).to(self.model.device)
+        input_len = inputs["input_ids"].shape[-1]
 
-        generated_ids = self.model.generate(
-            **model_inputs,
-            max_new_tokens=MAX_NEW_TOKENS,
-        )
-        output_ids = generated_ids[0][len(model_inputs.input_ids[0]) :].tolist()
-        response = self.tokenizer.decode(
-            output_ids,
-            skip_special_tokens=True,
-            clean_up_tokenization_spaces=True,
-        )
-
-        self.record_interaction_to_history(Roles.AGENT, response)
+        outputs = self.model.generate(**inputs, max_new_tokens=MAX_NEW_TOKENS)
+        response = self.processor.decode(
+            outputs[0][input_len:], skip_special_tokens=False
+        ).removesuffix("<turn|>")
         return response
 
-    def handle_audio_prompt(self, request):
-        headers = SanitizeService.decode_headers(request.query_string)
+    def generate_reply(self, role, user_input: str):
+        self.record_interaction_to_history(role, user_input)
+        response = self.prompt_llm(self.conversation_history)
+        self.record_interaction_to_history(
+            Roles.AGENT, response or "FAILED TO GENERATE RESPONSE"
+        )
+        return response
+
+    def handle_audio_prompt(self, request, headers):
         if self.DEBUG:
             Logger.log(
                 LogLevel.AGENT,
@@ -114,120 +127,81 @@ class Agent:
             )
             Logger.log(LogLevel.DEBUG, f"Request headers: {headers}")
 
-        assert headers.get("mode") is not None, "Request mode must be specified."
-        assert AudioRequestMode(headers.get("mode")), "Invalid request mode specified."
-
-        reply, audio, transcription = None, None, None
+        assert (
+            headers.get("mode") is not None
+        ), "Request mode must be specified."
+        assert AudioRequestMode(
+            headers.get("mode")
+        ), "Invalid request mode specified."
 
         raw_audio = request.get_data(cache=False)
-        audio_data = AudioService.load_audio(raw_audio)
+        AudioService.load_audio(raw_audio)
 
-        if self.synthesizer.stt_pipeline is None:
-            self.synthesizer.init_stt_pipeline()
+        transcription = self.prompt_llm(
+            [
+                {
+                    "role": Roles.SYSTEM,
+                    "content": [
+                        {"type": "text", "text": PROMPT_TRANSCRIPTION},
+                        {"type": "audio", "audio": "debug.wav"},
+                    ],
+                }
+            ]
+        )
 
-        request_transcription = self.synthesizer.transcribe_audio(audio_data)
+        reply = self.generate_reply(Roles.USER, transcription)
+        return self.build_response(headers, reply, transcription)
 
-        # If the request is a question, generate a reply from the model using the input transcription as a prompt
-        if headers.get("mode") == AudioRequestMode.QUESTION.value:
-            reply = self.generate_reply(request_transcription.get("text", ""))
-
-        if headers.get("narrateResponse").lower() == "true":
-            audio = self.synthesizer.generate_audio(reply)
-
-        return {
-            "reply": reply,
-            "audio": audio,
-            "transcription": request_transcription.get("text", ""),
-        }
-
-    def handle_text_prompt(self, request):
-        headers = SanitizeService.decode_headers(request.query_string)
+    def handle_text_prompt(self, request, headers):
         assert (
             request.form.get("userMessage") is not None
         ), "User message must be provided."
-        assert headers.get("mode") is not None, "Request mode must be specified."
-        assert AudioRequestMode(headers.get("mode")), "Invalid request mode specified."
+        assert (
+            headers.get("mode") is not None
+        ), "Request mode must be specified."
+        assert AudioRequestMode(
+            headers.get("mode")
+        ), "Invalid request mode specified."
 
         if self.DEBUG:
             Logger.log(LogLevel.DEBUG, f"Request headers: {headers}")
 
-        # Generate the reply and save it to the response
-        reply = self.generate_reply(request.form.get("userMessage"))
-        # Return no audio data unless requested
-        audio_base64 = None
-
-        # If the user requested an STT response
-        if headers.get("narrateResponse") == "true":
-            audio_base64 = self.synthesizer.generate_audio(reply)
-
-        return {"reply": reply, "audio": audio_base64}
-
-    def init_default_providers(self):
-        if self.model is None:
-            if self.DEBUG:
-                Logger.log(
-                    LogLevel.AGENT,
-                    f"Model is not initialized, defaulting to model '{AGENT_MODEL}'.",
-                )
-            self.init_model(None)
-
-        if self.tokenizer is None:
-            if self.DEBUG:
-                Logger.log(
-                    LogLevel.AGENT,
-                    f"Tokenizer is not initialized, defaulting to tokenizer '{AGENT_MODEL}.",
-                )
-            self.tokenizer = Agent.get_tokenizer_from_pretrained()
-
-        self.set_token_padding()
-        Logger.log(LogLevel.AGENT, "Agent initialized using default providers.")
-
-    def init_model(self, model_dir: str | None):
-        path = Agent.load_most_recently_trained_model(model_dir)
-        if path is not None:
-            Logger.log(
-                LogLevel.AGENT,
-                f"Using most recently trained model: {path}",
+        if len(request.files) > 0:
+            reply = self.generate_reply_from_image(
+                request.form.get("userMessage"), request.files
             )
         else:
-            path = AGENT_MODEL
-            Logger.log(LogLevel.AGENT, f"Using default model: {path}")
+            reply = self.generate_reply(
+                Roles.USER, request.form.get("userMessage")
+            )
+        return self.build_response(headers, reply, None)
 
-        self.model = AutoModelForCausalLM.from_pretrained(
-            path,
-            use_safetensors=True,
-            torch_dtype=torch.float32,
-            device_map=DEVICE_MAP,
+    def generate_reply_from_image(self, message, files):
+        image_bytes = files["files"].read()
+        image = Image.open(BytesIO(image_bytes)).convert("RGB")
+
+        input = [{"role": Roles.USER, "content": []}]
+        if len(message) > 0:
+            input[0]["content"].append({"type": "text", "text": message})
+        else:
+            input[0]["content"].append(
+                {
+                    "type": "text",
+                    "text": "Analyze the image and report the contents.",
+                }
+            )
+        input[0]["content"].append(
+            {"type": "image", "image": image},
         )
 
-        self.model_config = self.load_config(ConfigType.MODEL.value)
-        for k, v in self.model_config.items():
-            setattr(self.model.generation_config, k, v)
+        self.record_interaction_to_history(Roles.USER, input[0]["content"])
+        response = self.prompt_llm(input)
+        self.record_interaction_to_history(Roles.AGENT, response)
+        return response
 
-    def load_config(self, config_type: str):
-        config_path = os.path.join(
-            os.path.abspath(os.path.join(__file__, "../../../config")),
-            f"{config_type}.json",
-        )
-        if self.DEBUG:
-            Logger.log(
-                LogLevel.DEBUG,
-                f"Loading {config_type} config from: {config_path}",
-            )
-        try:
-            with open(config_path, "r", encoding="utf-8") as f:
-                config = json.load(f)
-            if self.DEBUG:
-                Logger.log(LogLevel.DEBUG, f"{config_type} config loaded: {config}")
-            return config
-        except FileNotFoundError:
-            Logger.log(
-                LogLevel.ERROR,
-                f"Config file {config_path} not found.",
-            )
-            return None
-
-    def record_interaction_to_history(self, role: Roles, content: str | set):
+    def record_interaction_to_history(
+        self, role: Roles, content: str | list[Any]
+    ):
         self.conversation_history.append(
             {
                 "timestamp": int(time.time()),
@@ -241,64 +215,29 @@ class Agent:
                 f"Interaction saved: {self.conversation_history[-1]}",
             )
 
-    def set_token_padding(self):
-        self.tokenizer.pad_token = self.tokenizer.eos_token
-        self.model.config.pad_token_id = self.model.config.eos_token_id
+    def build_response(self, headers, reply=None, transcription=None):
+        narrate_response = headers.get("narrateResponse").lower() == "true"
+        response = {}
 
-    def wake_agent(self):
-        """
-        A bootstrapping method to instantiate the agent with the default model and tokenizer and a user-defined config.
-        """
-        try:
-            self.agent_config = self.load_config(ConfigType.AGENT.value)
-            startup_prompt = self.agent_config.get("startup_prompt", "")
+        # Return no audio data unless requested
+        audio_string_base64 = None
+        if narrate_response:
+            if self.synthesizer.tts_model is None:
+                self.synthesizer.init_tts_model()
 
-            if (
-                self.tokenizer.pad_token is None
-                and self.tokenizer.eos_token is not None
-            ):
-                self.set_token_padding()
+            audio_string_base64 = self.synthesizer.text_to_speech(reply)
 
-            emb_rows = self.model.get_input_embeddings().weight.shape[0]
-            if emb_rows != len(self.tokenizer):
-                self.model.resize_token_embeddings(len(self.tokenizer))
+        if reply is not None:
+            response["reply"] = reply
+        if transcription is not None:
+            response["transcription"] = transcription
+        if audio_string_base64 is not None:
+            response["audio"] = audio_string_base64
 
-            set_seed(self.agent_config.get("seed", 67))
-
-            startup_msg = self.generate_reply(startup_prompt)
-            self.record_interaction_to_history(Roles.AGENT, startup_msg)
-
-            return startup_msg
-
-        except Exception as e:
-            Logger.log(
-                LogLevel.ERROR,
-                f"Failed to initialize agent. Initial prompts may take longer than expected. Error: {e}",
-            )
+        return response
 
     @staticmethod
     def check_and_build_model_dirs():
         os.makedirs(PRETRAINED_MODEL_DIR, exist_ok=True)
         os.makedirs(PRETRAINED_MODEL_DIR + "/logs", exist_ok=True)
         os.makedirs(PRETRAINED_MODEL_DIR + "/results", exist_ok=True)
-
-    @staticmethod
-    def get_tokenizer_from_pretrained(model: str = AGENT_MODEL):
-        return AutoTokenizer.from_pretrained(model)
-
-    @staticmethod
-    def load_most_recently_trained_model(directory):
-        """
-        Loads the most recent model from the specified directory.
-        Assumes that the models are saved to folders which follow a regular naming convention
-        which ends in a timestamp.
-        """
-        os.makedirs(PRETRAINED_MODEL_DIR + "/results/" + AGENT_MODEL, exist_ok=True)
-
-        folders = [
-            f
-            for f in os.listdir(directory)
-            if os.path.isdir(os.path.join(directory, f))
-        ]
-        # Return the alphabetically last folder name
-        return directory + "/" + max(folders) if folders else None

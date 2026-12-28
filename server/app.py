@@ -1,57 +1,71 @@
-import os
+import subprocess
+import sys
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
+from nlp.enums import TrainingRequestOpts
 from services.env import EnvService, EnvVars
+from services.sanitize import SanitizeService
 
 from utils.logger import Logger, LogLevel
 from utils.nlp.agent import Agent
-from utils.nlp.trainer import Trainer
+
+AGENT_MODEL = "google/gemma-4-E2B-it"
 
 DEBUG = EnvService.is_debug()
 ROUTE_ASR = EnvService.get(EnvVars.ROUTE_ASR.value, "/api/v1/asr")
-ROUTE_IS_ALIVE = EnvService.get(EnvVars.ROUTE_IS_ALIVE.value, "/api/v1/is_alive")
-ROUTE_TRAINING_INIT = EnvService.get(EnvVars.ROUTE_TRAINING_INIT.value, "/api/v1/training")
+ROUTE_INIT_AGENT = EnvService.get(
+    EnvVars.ROUTE_INIT_AGENT.value, "/api/v1/init-agent"
+)
+ROUTE_INIT_TRAINING = EnvService.get(
+    EnvVars.ROUTE_INIT_TRAINING.value, "/api/v1/init-training"
+)
 ROUTE_TTS = EnvService.get(EnvVars.ROUTE_TTS.value, "/api/v1/tts")
 SERVER_HOST = EnvService.get(EnvVars.SERVER_HOST.value, "0.0.0.0")
 SERVER_PORT = EnvService.get_int(EnvVars.SERVER_PORT.value, 1587)
 
 
 # Initialize the LLM instance
-agent = Agent(DEBUG)
-
-# Initialize the dataset training module
-trainer = Trainer(model=agent.model, tokenizer=agent.tokenizer)
+AGENT = Agent(AGENT_MODEL, DEBUG)
 
 app = Flask(__name__)
+
 CORS(app, resources={r"/*": {"origins": "*"}})
 
 
 ### GETs
 ####################################################################################################
-@app.route(ROUTE_IS_ALIVE, methods=["GET"])
-def route_is_alive():
+@app.route(ROUTE_INIT_AGENT, methods=["GET"])
+def route_agent_init():
     try:
-        response = agent.wake_agent()
-        return jsonify(response), 200
+        AGENT.init_model()
+        return jsonify({"message": "Agent wake sequence initiated."}), 200
     except Exception as e:
-        Logger.log(LogLevel.ERROR, f"Failed to wake agent, {e}")
-        return jsonify({"status": "Failed to wake agent."}), 500
+        Logger.log(LogLevel.ERROR, f"Error waking agent, {e}")
+        return jsonify({"error": "Error waking agent."}), 500
 
 
-@app.route(ROUTE_TRAINING_INIT, methods=["GET"])
+@app.route(ROUTE_INIT_TRAINING, methods=["GET"])
 def route_training_init():
     try:
-        trainer.handle_training_start(request)
+        resume_from_checkpoint = request.args.get(
+            TrainingRequestOpts.RESUME_FROM_CHECKPOINT.value, "false"
+        )
+        subprocess.run(
+            [
+                sys.executable,
+                "train_llm.py",
+                AGENT_MODEL,
+                resume_from_checkpoint,
+            ],
+            check=True,
+        )
         return (
-            jsonify(
-                {
-                    "message": "Training sequence completed. Please validate your results."
-                }
-            ),
+            jsonify({"message": "Training run complete."}),
             200,
         )
+
     except Exception as e:
         Logger.log(LogLevel.ERROR, f"Error running training sequence, {e}")
         return jsonify({"error": "Error running training sequence."}), 500
@@ -62,7 +76,8 @@ def route_training_init():
 @app.route(ROUTE_ASR, methods=["POST"])
 def route_audio_prompt():
     try:
-        response = agent.handle_audio_prompt(request)
+        headers = SanitizeService.decode_headers(request.query_string)
+        response = AGENT.handle_audio_prompt(request, headers)
         return jsonify(response), 200
     except Exception as e:
         Logger.log(LogLevel.ERROR, f"Error processing audio prompt, {e}")
@@ -72,7 +87,8 @@ def route_audio_prompt():
 @app.route(ROUTE_TTS, methods=["POST"])
 def route_text_prompt():
     try:
-        response = agent.handle_text_prompt(request)
+        headers = SanitizeService.decode_headers(request.query_string)
+        response = AGENT.handle_text_prompt(request, headers)
         return jsonify(response), 200
     except Exception as e:
         Logger.log(LogLevel.ERROR, f"Error processing text prompt, {e}")
