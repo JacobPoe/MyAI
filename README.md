@@ -33,23 +33,25 @@ behavior as-desired.
 
 # Environment Variables
 
-| Key                       | ExampleValue                    | Description                                                     |
-| ------------------------- | ------------------------------- | --------------------------------------------------------------- |
-| DEBUG                     | True                            | Enable or disable debug mode.                                   |
-| DEFAULT_MODEL             | openai/whisper-large-v3-turbo   | Identifier of the default model to load for inference.          |
-| DEVICE_MAP                | auto                            | Device mapping used for model loading (e.g., `cpu`, `cuda`).    |
-| SELECTED_PRETRAINED_MODEL | local                           | User-defined name of the model being trained.                   |
-| PRETRAINED_MODEL_DIR      | C:/models/pretrained            | Where on your local filesystem to save your trained models.     |
-| TRAINING_ARGS_NUM_EPOCHS  | 2                               | Number of training cycles to execute when training local model. |
-| MAX_NEW_TOKENS            | 128                             | Maximum number of tokens to generate per inference step.        |
-| SERVER_HOST               | 0.0.0.0                         | Server address where local app is hosted.                       |
-| SERVER_PORT               | 1587                            | Port number for your local application instance.                |
-| ROUTE_ASR                 | /api/v1/asr                     | Endpoint for automatic-speech-recognition API.                  |
-| ROUTE_IS_ALIVE            | /api/v1/is_alive                | Endpoint for health check to verify service availability.       |
-| ROUTE_TTS                 | /api/v1/tts                     | Endpoint for text-to-speech API.                                |
-| ROUTE_TRAINING_INIT       | /api/v1/training                | Endpoint to initialize training loop for user defined datasets. |
-| STT_COMPUTATION_DEVICE    | cpu                             | Device index for stt computation (e.g., GPU).                   |
-| STT_SAMPLE_RATE           | 16000                           | Sample rate for speech-to-text processing.                      |
+| Key | Example Value | Description |
+| :--- | :--- | :--- |
+| **AUDIO_SAMPLE_RATE** | 16000 | Sample rate for speech-to-text processing. |
+| **DEBUG** | True | Enable or disable debug mode. |
+| **PRETRAINED_MODEL_DIR** | C:/models/pretrained | Where on your local filesystem to save your trained models. |
+| **SERVER_HOST** | 0.0.0.0 | Server address where local app is hosted. |
+| **SERVER_PORT** | 1587 | Port number for your local application instance. |
+| **ROUTE_ASR** | /api/v1/asr | Endpoint for automatic-speech-recognition API. |
+| **ROUTE_TTS** | /api/v1/tts | Endpoint for text-to-speech API. |
+| **ROUTE_INIT_AGENT** | /api/v1/init-agent | Endpoint to initialize the agent. |
+| **ROUTE_INIT_TRAINING** | /api/v1/init-training | Endpoint to initialize the training loop for user-defined datasets. |
+| **SYNTHESIZER_DEVICE_MAP** | cuda:0 | Device mapping for the synthesizer. |
+| **TRAINER_DEVICE_MAP** | cuda:0 | Device mapping for the trainer LLM. |
+| **TRAINER_NUM_TRAINING_EPOCHS** | 1 | Number of training cycles to execute when training the local model. |
+| **TRAINER_MAX_SEQ_LENGTH** | 512 | Maximum sequence length for the trainer LLM. |
+| **AGENT_DEVICE_MAP** | cuda:0 | Device mapping for the agent LLM. |
+| **AGENT_MAX_NEW_TOKENS** | 100000 | Maximum number of tokens to generate per inference step for the agent. |
+| **AGENT_PROMPT_STARTUP** | "Hello." | The prompt initially provided to the agent at startup. |
+| **AGENT_PROMPT_TRANSCRIPTION** | "Transribe the contents of this audio file." | The prompt provided to the agent when transcribing audio, used to transform generated output. |
 
 # Datasets.json
 

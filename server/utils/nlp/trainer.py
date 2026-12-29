@@ -25,13 +25,13 @@ from transformers import (
 )
 from trl import SFTConfig, SFTTrainer
 
-MAX_NEW_TOKENS = EnvService.get_int(EnvVars.MAX_NEW_TOKENS.value, 2500)
-MAX_SEQ_LENGTH = EnvService.get_int(EnvVars.MAX_SEQ_LENGTH.value, 512)
-NUM_TRAINING_EPOCHS = EnvService.get_int(EnvVars.NUM_TRAINING_EPOCHS.value, 1)
+MAX_NEW_TOKENS = EnvService.get_num(EnvVars.AGENT_MAX_NEW_TOKENS.value, 2500)
+MAX_SEQ_LENGTH = EnvService.get_num(EnvVars.TRAINER_MAX_SEQ_LENGTH.value, 512)
+NUM_TRAINING_EPOCHS = EnvService.get_num(EnvVars.TRAINER_NUM_TRAINING_EPOCHS.value, 1)
 PRETRAINED_MODEL_DIR = EnvService.get(
     EnvVars.PRETRAINED_MODEL_DIR.value, "../.models/pretrained"
 )
-TRAINING_DEVICE_MAP = EnvService.get(EnvVars.TRAINING_DEVICE_MAP.value, "auto")
+TRAINING_DEVICE_MAP = EnvService.get(EnvVars.TRAINER_DEVICE_MAP.value, "auto")
 
 PEFT_CONFIG = LoraConfig(
     r=16,

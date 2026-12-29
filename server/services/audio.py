@@ -8,7 +8,7 @@ from pydub import AudioSegment
 from services.env import EnvService, EnvVars
 from utils.logger import Logger, LogLevel
 
-AUDIO_SAMPLE_RATE = EnvService.get_int(EnvVars.AUDIO_SAMPLE_RATE.value, 16000)
+AUDIO_SAMPLE_RATE = EnvService.get_num(EnvVars.AUDIO_SAMPLE_RATE.value, 16000)
 DEBUG = EnvService.is_debug()
 
 

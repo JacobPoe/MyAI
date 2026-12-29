@@ -6,8 +6,8 @@ from env import EnvService, EnvVars
 from utils.logger import Logger, LogLevel
 from services.audio import AudioService
 
-AUDIO_SAMPLE_RATE = EnvService.get_int(EnvVars.AUDIO_SAMPLE_RATE.value)
-TTS_DEVICE_MAP = EnvService.get(EnvVars.TTS_DEVICE_MAP.value)
+AUDIO_SAMPLE_RATE = EnvService.get_num(EnvVars.AUDIO_SAMPLE_RATE.value)
+TTS_DEVICE_MAP = EnvService.get(EnvVars.SYNTHESIZER_DEVICE_MAP.value)
 
 
 class Synthesizer:

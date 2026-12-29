@@ -9,23 +9,29 @@ load_dotenv()
 class EnvVars(Enum):
     AUDIO_SAMPLE_RATE = "AUDIO_SAMPLE_RATE"
     DEBUG = "DEBUG"
-    AGENT_DEVICE_MAP = "AGENT_DEVICE_MAP"
-    MAX_NEW_TOKENS = "MAX_NEW_TOKENS"
-    MAX_SEQ_LENGTH = "MAX_SEQ_LENGTH"
-    SELECTED_PRETRAINED_MODEL = "SELECTED_PRETRAINED_MODEL"
     PRETRAINED_MODEL_DIR = "PRETRAINED_MODEL_DIR"
+
+    SERVER_HOST = "SERVER_HOST"
+    SERVER_PORT = "SERVER_PORT"
     ROUTE_ASR = "ROUTE_ASR"
     ROUTE_TTS = "ROUTE_TTS"
     ROUTE_INIT_AGENT = "ROUTE_INIT_AGENT"
     ROUTE_INIT_TRAINING = "ROUTE_INIT_TRAINING"
-    SERVER_PORT = "SERVER_PORT"
-    SERVER_HOST = "SERVER_HOST"
-    PROMPT_STARTUP = "PROMPT_STARTUP"
-    PROMPT_TRANSCRIPTION = "PROMPT_TRANSCRIPTION"
-    NUM_TRAINING_EPOCHS = "NUM_TRAINING_EPOCHS"
-    TRAINING_DEVICE_MAP = "TRAINING_DEVICE_MAP"
-    TRAINER_MODEL = "TRAINER_MODEL"
-    TTS_DEVICE_MAP = "TTS_DEVICE_MAP"
+
+    AGENT_DEVICE_MAP = "AGENT_DEVICE_MAP"
+    AGENT_MAX_NEW_TOKENS = "AGENT_MAX_NEW_TOKENS"
+    AGENT_REPEAT_PENALTY = "AGENT_REPEAT_PENALTY"
+    AGENT_TEMPERATURE = "AGENT_TEMPERATURE"
+    AGENT_TOP_K = "AGENT_TOP_K"
+    AGENT_TOP_P = "AGENT_TOP_P"
+    AGENT_PROMPT_STARTUP = "AGENT_PROMPT_STARTUP"
+    AGENT_PROMPT_TRANSCRIPTION = "AGENT_PROMPT_TRANSCRIPTION"
+
+    SYNTHESIZER_DEVICE_MAP = "SYNTHESIZER_DEVICE_MAP"
+
+    TRAINER_DEVICE_MAP = "TRAINER_DEVICE_MAP"
+    TRAINER_MAX_SEQ_LENGTH = "TRAINER_MAX_SEQ_LENGTH"
+    TRAINER_NUM_TRAINING_EPOCHS = "TRAINER_NUM_TRAINING_EPOCHS"
 
 
 _DEBUG = os.getenv(EnvVars.DEBUG.value, "false").strip()
@@ -50,7 +56,7 @@ class EnvService:
             return value
 
     @staticmethod
-    def get_int(key: str, default: int = None) -> int:
+    def get_num(key: str, default: int | float | None = None) -> int | float:
         assert (
             EnvVars(key) is not None
         ), f"Invalid environment variable key: {key}"
@@ -63,7 +69,7 @@ class EnvService:
             raise ValueError(f"Environment variable '{key}' not set.")
         else:
             value = value.strip()
-            return int(value)
+            return int(value) if value.find(".") == -1 else float(value)
 
     @staticmethod
     def find_most_recently_trained_model(directory) -> str | None:

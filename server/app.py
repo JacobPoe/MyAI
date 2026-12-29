@@ -23,7 +23,7 @@ ROUTE_INIT_TRAINING = EnvService.get(
 )
 ROUTE_TTS = EnvService.get(EnvVars.ROUTE_TTS.value, "/api/v1/tts")
 SERVER_HOST = EnvService.get(EnvVars.SERVER_HOST.value, "0.0.0.0")
-SERVER_PORT = EnvService.get_int(EnvVars.SERVER_PORT.value, 1587)
+SERVER_PORT = EnvService.get_num(EnvVars.SERVER_PORT.value, 1587)
 
 
 # Initialize the LLM instance

@@ -16,17 +16,21 @@ from utils.logger import Logger, LogLevel
 from utils.nlp.synthesizer import Synthesizer
 
 CURRENT_WORKING_DIRECTORY = os.getcwd()
-DEVICE_MAP = EnvService.get(EnvVars.AGENT_DEVICE_MAP.value, "auto")
-MAX_NEW_TOKENS = EnvService.get_int(EnvVars.MAX_NEW_TOKENS.value, 32)
 PRETRAINED_MODEL_DIR = EnvService.get(
     EnvVars.PRETRAINED_MODEL_DIR.value,
     CURRENT_WORKING_DIRECTORY + "/.models/pretrained",
 )
-PROMPT_STARTUP = EnvService.get(EnvVars.PROMPT_STARTUP.value, "Hello :)")
+PROMPT_STARTUP = EnvService.get(EnvVars.AGENT_PROMPT_STARTUP.value, "Hello :)")
 PROMPT_TRANSCRIPTION = EnvService.get(
-    EnvVars.PROMPT_TRANSCRIPTION.value, "Transcribe this."
+    EnvVars.AGENT_PROMPT_TRANSCRIPTION.value, "Transcribe this."
 )
 
+AGENT_DEVICE_MAP = EnvService.get(EnvVars.AGENT_DEVICE_MAP.value, "auto")
+AGENT_MAX_NEW_TOKENS = EnvService.get_num(EnvVars.AGENT_MAX_NEW_TOKENS.value, 32)
+AGENT_TEMPERATURE = EnvService.get_num(EnvVars.AGENT_TEMPERATURE.value, 0.2)
+AGENT_TOP_K = EnvService.get_num(EnvVars.AGENT_TOP_K.value, 20)
+AGENT_TOP_P = EnvService.get_num(EnvVars.AGENT_TOP_P.value, 0.85)
+AGENT_REPEAT_PENALTY = EnvService.get_num(EnvVars.AGENT_REPEAT_PENALTY.value, 1.05)
 
 class Agent:
     """
@@ -79,7 +83,7 @@ class Agent:
                 self.model = AutoModelForMultimodalLM.from_pretrained(
                     path,
                     dtype="auto",
-                    device_map=DEVICE_MAP,
+                    device_map=AGENT_DEVICE_MAP
                 )
             except Exception as e:
                 Logger.log(
@@ -89,7 +93,7 @@ class Agent:
                     ),
                 )
                 self.model = AutoModelForMultimodalLM.from_pretrained(
-                    self.agent_model, dtype="auto", device_map=DEVICE_MAP
+                    self.agent_model, dtype="auto", device_map=AGENT_DEVICE_MAP
                 )
 
     def prompt_llm(self, prompt: list) -> str:
@@ -105,7 +109,13 @@ class Agent:
         ).to(self.model.device)
         input_len = inputs["input_ids"].shape[-1]
 
-        outputs = self.model.generate(**inputs, max_new_tokens=MAX_NEW_TOKENS)
+        outputs = self.model.generate(
+            **inputs,
+            max_new_tokens=AGENT_MAX_NEW_TOKENS,
+            temperature=AGENT_TEMPERATURE,
+            top_k=AGENT_TOP_K,
+            top_p=AGENT_TOP_P
+        )
         response = self.processor.decode(
             outputs[0][input_len:], skip_special_tokens=False
         ).removesuffix("<turn|>")
