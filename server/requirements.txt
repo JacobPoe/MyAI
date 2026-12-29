@@ -28,7 +28,7 @@ pylint
 
 ########################################################################################################################
 # Importing torch, torchaudio, and torchvision causes compatibility issues when using CUDA on some systems.
-# If you wish to use CUDA over your CPU, please install these packages manually according to your system specifications.
+# To install a compatible CUDA version, please install these packages manually according to your system specifications.
 # e.g., python -m pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu134
 # See https://pytorch.org/
 #torch
